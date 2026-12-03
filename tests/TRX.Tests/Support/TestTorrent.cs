@@ -7,14 +7,25 @@ namespace TRX.Tests.Support;
 /// <summary>Monta torrents de teste com conteúdo aleatório e hashes de verdade.</summary>
 public sealed class TestTorrent
 {
-    private TestTorrent(TorrentMetainfo metainfo, byte[] content, IReadOnlyList<(string Path, byte[] Data)> files)
+    private TestTorrent(byte[] bytes, TorrentMetainfo metainfo, byte[] content, IReadOnlyList<(string Path, byte[] Data)> files)
     {
+        Bytes = bytes;
         Metainfo = metainfo;
         Content = content;
         Files = files;
     }
 
     public TorrentMetainfo Metainfo { get; }
+
+    /// <summary>O arquivo .torrent em bencode.</summary>
+    public byte[] Bytes { get; }
+
+    public string SaveTo(string directory)
+    {
+        var path = System.IO.Path.Combine(directory, Metainfo.Name + ".torrent");
+        File.WriteAllBytes(path, Bytes);
+        return path;
+    }
 
     /// <summary>Todos os arquivos juntos, na ordem do torrent.</summary>
     public byte[] Content { get; }
@@ -28,8 +39,11 @@ public sealed class TestTorrent
     }
 
     public static TestTorrent Create(int pieceLength, params (string Path, int Length)[] files)
+        => CreateWithSeed(1234, pieceLength, files);
+
+    public static TestTorrent CreateWithSeed(int seed, int pieceLength, params (string Path, int Length)[] files)
     {
-        var random = new Random(1234);
+        var random = new Random(seed);
         var data = files.Select(f =>
         {
             var bytes = new byte[f.Length];
@@ -71,7 +85,7 @@ public sealed class TestTorrent
             ["announce"] = new BString("http://127.0.0.1:1/announce"),
             ["info"] = info,
         });
-        return new TestTorrent(TorrentMetainfo.Parse(bytes), content, data);
+        return new TestTorrent(bytes, TorrentMetainfo.Parse(bytes), content, data);
     }
 }
 

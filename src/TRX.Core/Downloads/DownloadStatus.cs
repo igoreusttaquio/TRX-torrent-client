@@ -4,6 +4,7 @@ public enum DownloadState
 {
     Checking,
     Downloading,
+    Paused,
     Completed,
     Stopped,
     Failed,
