@@ -122,7 +122,7 @@ public sealed class TorrentStorage : IDisposable
                 _paths[file],
                 write ? FileMode.OpenOrCreate : FileMode.Open,
                 FileAccess.ReadWrite,
-                FileShare.Read,
+                FileShare.ReadWrite, // o player do streaming lê enquanto gravamos
                 FileOptions.Asynchronous | FileOptions.RandomAccess);
             return _handles[file]!;
         }
@@ -159,12 +159,18 @@ public sealed class TorrentStorage : IDisposable
                || (stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && char.IsAsciiDigit(stem[3]));
     }
 
-    public void Dispose()
+    /// <summary>Fecha os arquivos abertos. Eles são reabertos se houver nova leitura ou escrita.</summary>
+    public void CloseFiles()
     {
         lock (_handleLock)
         {
-            foreach (var handle in _handles)
-                handle?.Dispose();
+            for (var i = 0; i < _handles.Length; i++)
+            {
+                _handles[i]?.Dispose();
+                _handles[i] = null;
+            }
         }
     }
+
+    public void Dispose() => CloseFiles();
 }
