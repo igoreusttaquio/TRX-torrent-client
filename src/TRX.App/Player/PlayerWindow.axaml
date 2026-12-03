@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="using:TRX.App.Player"
+        xmlns:c="using:TRX.App.Controls"
         x:Class="TRX.App.Player.PlayerWindow"
         x:DataType="p:PlayerViewModel"
         Icon="/Assets/trx.ico"
@@ -28,19 +29,25 @@
 
         <!-- Controles -->
         <Border Grid.Row="1" Background="{StaticResource TrxInkBrush}" Padding="16,8">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowDefinitions="Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="-10"
-                            ToolTip.Tip="Voltar 10 s (←)" AutomationProperties.Name="Voltar 10 segundos" Content="−10" Padding="0" Width="40" />
-                    <Button Classes="icon" Command="{Binding TogglePlayCommand}" Width="40" Height="40"
+                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="-10" Width="40" Height="40"
+                            ToolTip.Tip="Voltar 10 s (←)" AutomationProperties.Name="Voltar 10 segundos">
+                        <c:LucideIcon Data="{StaticResource IconRewind}" Width="18" Height="18" />
+                    </Button>
+                    <Button Classes="icon" Command="{Binding TogglePlayCommand}" Width="44" Height="44"
                             ToolTip.Tip="Tocar ou pausar (espaço)" AutomationProperties.Name="Tocar ou pausar">
                         <Panel>
-                            <PathIcon Data="{StaticResource IconPause}" IsVisible="{Binding IsPlaying}" />
-                            <PathIcon Data="{StaticResource IconPlay}" IsVisible="{Binding !IsPlaying}" />
+                            <c:LucideIcon Data="{StaticResource IconPause}" Width="22" Height="22" IsVisible="{Binding IsPlaying}"
+                                          Fill="{StaticResource TrxPaperBrush}" Foreground="{StaticResource TrxPaperBrush}" />
+                            <c:LucideIcon Data="{StaticResource IconPlay}" Width="22" Height="22" IsVisible="{Binding !IsPlaying}"
+                                          Fill="{StaticResource TrxPaperBrush}" Foreground="{StaticResource TrxPaperBrush}" />
                         </Panel>
                     </Button>
-                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="10"
-                            ToolTip.Tip="Avançar 10 s (→)" AutomationProperties.Name="Avançar 10 segundos" Content="+10" Padding="0" Width="40" />
+                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="10" Width="40" Height="40"
+                            ToolTip.Tip="Avançar 10 s (→)" AutomationProperties.Name="Avançar 10 segundos">
+                        <c:LucideIcon Data="{StaticResource IconForward}" Width="18" Height="18" />
+                    </Button>
                 </StackPanel>
 
                 <Slider Grid.Column="1" Name="Seek" Minimum="0" Maximum="1000" Value="{Binding Position}"
@@ -49,7 +56,9 @@
                 <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="0,0,16,0" />
                 <TextBlock Grid.Column="3" Classes="muted" Text="{Binding DownloadedText}" VerticalAlignment="Center"
                            Foreground="{StaticResource TrxCurrentBrush}" Margin="0,0,16,0" />
-                <Slider Grid.Column="4" Width="90" Minimum="0" Maximum="100" Value="{Binding Volume}"
+                <c:LucideIcon Grid.Column="4" Data="{StaticResource IconVolume}" VerticalAlignment="Center"
+                              Foreground="{StaticResource TrxSoftBrush}" Margin="0,0,8,0" />
+                <Slider Grid.Column="5" Width="90" Minimum="0" Maximum="100" Value="{Binding Volume}"
                         VerticalAlignment="Center" ToolTip.Tip="Volume" AutomationProperties.Name="Volume" />
             </Grid>
         </Border>

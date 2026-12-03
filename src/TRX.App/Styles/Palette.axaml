@@ -15,6 +15,23 @@
     <SolidColorBrush x:Key="TrxPaperBrush" Color="{StaticResource TrxPaper}" />
     <SolidColorBrush x:Key="TrxSlateBrush" Color="{StaticResource TrxSlate}" />
 
+    <!-- Tons de apoio da interface (derivados de Ink e Night) -->
+    <SolidColorBrush x:Key="TrxDeepBrush" Color="#0B0E13" />
+    <SolidColorBrush x:Key="TrxPanelBrush" Color="#121821" />
+    <SolidColorBrush x:Key="TrxCardBrush" Color="#141B25" />
+    <SolidColorBrush x:Key="TrxLineBrush" Color="#1C2532" />
+    <SolidColorBrush x:Key="TrxTrackBrush" Color="#232D3A" />
+    <SolidColorBrush x:Key="TrxMutedBrush" Color="#8B96A5" />
+    <SolidColorBrush x:Key="TrxSoftBrush" Color="#A9B3C1" />
+    <SolidColorBrush x:Key="TrxDoneBrush" Color="#0F8F82" />
+    <SolidColorBrush x:Key="TrxCurrentLightBrush" Color="#5FE0D1" />
+
+    <!-- Nota de saúde -->
+    <SolidColorBrush x:Key="HealthFastBrush" Color="#5FE0D1" />
+    <SolidColorBrush x:Key="HealthGoodBrush" Color="#8EC5FF" />
+    <SolidColorBrush x:Key="HealthSlowBrush" Color="#F0C060" />
+    <SolidColorBrush x:Key="HealthRiskBrush" Color="#FF8A70" />
+
     <!-- Cor de destaque do Fluent = Current -->
     <Color x:Key="SystemAccentColor">#14C8B4</Color>
 </ResourceDictionary>

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TRX.App.Services;
 using TRX.Core.Downloads;
+using TRX.Core.Peers;
 using TRX.Core.Torrents;
 
 namespace TRX.App.ViewModels;
@@ -17,16 +18,34 @@ public partial class MainViewModel : ViewModelBase
 {
     private readonly DownloadManager _manager;
     private readonly IWindowService _window;
+    private readonly PeerListener? _listener;
     private readonly DispatcherTimer _timer;
+    private readonly List<DownloadItemViewModel> _all = [];
+    private readonly SpeedHistory _downHistory = new(60);
+    private readonly SpeedHistory _upHistory = new(60);
     private DispatcherTimer? _messageTimer;
+    private string _filter = "all";
+    private long _sessionDown;
+    private long _sessionUp;
 
-    public MainViewModel(DownloadManager manager, IWindowService window)
+    public MainViewModel(DownloadManager manager, IWindowService window, PeerListener? listener = null)
     {
         _manager = manager;
         _window = window;
+        _listener = listener;
+
+        Filters =
+        [
+            new FilterViewModel("all", "Todos", "TrxPaperBrush", SelectFilter),
+            new FilterViewModel("down", "Baixando", "TrxCurrentBrush", SelectFilter),
+            new FilterViewModel("seed", "Semeando", "TrxSparkBrush", SelectFilter),
+            new FilterViewModel("done", "Concluídos", "TrxDoneBrush", SelectFilter),
+            new FilterViewModel("paused", "Pausados", "TrxSlateBrush", SelectFilter),
+        ];
+        Filters[0].IsActive = true;
 
         foreach (var download in manager.Downloads)
-            Downloads.Add(CreateItem(download));
+            _all.Add(CreateItem(download));
         manager.DownloadAdded += (_, d) => Dispatcher.UIThread.Post(() => OnAdded(d));
         manager.DownloadRemoved += (_, d) => Dispatcher.UIThread.Post(() => OnRemoved(d));
 
@@ -36,19 +55,55 @@ public partial class MainViewModel : ViewModelBase
         Refresh();
     }
 
+    /// <summary>A lista na tela: filtrada, buscada e ordenada.</summary>
     public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
+    public IReadOnlyList<FilterViewModel> Filters { get; }
+    public IReadOnlyList<string> SortOptions { get; } = ["Adicionados por último", "Nome", "Progresso", "Velocidade"];
 
     [ObservableProperty] public partial bool IsEmpty { get; set; } = true;
+    [ObservableProperty] public partial bool NoMatches { get; set; }
     [ObservableProperty] public partial string DownloadFolder { get; set; }
-    [ObservableProperty] public partial string SummaryText { get; set; } = "";
     [ObservableProperty] public partial string? Message { get; set; }
+    [ObservableProperty] public partial string SearchText { get; set; } = "";
+    [ObservableProperty] public partial int SortIndex { get; set; }
+    [ObservableProperty] public partial DownloadItemViewModel? SelectedItem { get; set; }
+    [ObservableProperty] public partial DetailsViewModel? Details { get; set; }
 
-    /// <summary>Nome curto da pasta para o botão do topo.</summary>
+    [ObservableProperty] public partial string TotalDownText { get; set; } = "0";
+    [ObservableProperty] public partial string TotalUpText { get; set; } = "0";
+    [ObservableProperty] public partial string TotalDownUnit { get; set; } = "B/s";
+    [ObservableProperty] public partial string TotalUpUnit { get; set; } = "B/s";
+    [ObservableProperty] public partial double[] DownHistory { get; set; } = [];
+    [ObservableProperty] public partial double[] UpHistory { get; set; } = [];
+    [ObservableProperty] public partial string SessionText { get; set; } = "";
+
+    [ObservableProperty] public partial string PortText { get; set; } = "";
+    [ObservableProperty] public partial bool IsListening { get; set; }
+    [ObservableProperty] public partial string ConnectionsText { get; set; } = "";
+    [ObservableProperty] public partial string DiskText { get; set; } = "";
+    [ObservableProperty] public partial string FooterDown { get; set; } = "";
+    [ObservableProperty] public partial string FooterUp { get; set; } = "";
+
+    /// <summary>Nome curto da pasta para o botão do rodapé.</summary>
     public string DownloadFolderName => Path.GetFileName(DownloadFolder.TrimEnd(Path.DirectorySeparatorChar)) is { Length: > 0 } name
         ? name
         : DownloadFolder;
 
+    public string Version => "TRX " + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(2) ?? "0.1");
+
     partial void OnDownloadFolderChanged(string value) => OnPropertyChanged(nameof(DownloadFolderName));
+    partial void OnSearchTextChanged(string value) => UpdateVisible();
+    partial void OnSortIndexChanged(int value) => UpdateVisible();
+    partial void OnSelectedItemChanged(DownloadItemViewModel? value)
+        => Details = value is null ? null : new DetailsViewModel(value);
+
+    private void SelectFilter(FilterViewModel filter)
+    {
+        _filter = filter.Id;
+        foreach (var f in Filters)
+            f.IsActive = f == filter;
+        UpdateVisible();
+    }
 
     [RelayCommand]
     private async Task AddTorrentAsync()
@@ -66,6 +121,22 @@ public partial class MainViewModel : ViewModelBase
         _manager.DefaultDownloadDirectory = folder;
         DownloadFolder = folder;
         await _manager.SaveAsync();
+    }
+
+    [RelayCommand]
+    private async Task PauseAllAsync()
+    {
+        foreach (var item in _all.Where(i => i.IsRunning).ToList())
+            await _manager.PauseAsync(item.Download);
+        Refresh();
+    }
+
+    [RelayCommand]
+    private async Task ResumeAllAsync()
+    {
+        foreach (var item in _all.Where(i => !i.IsRunning).ToList())
+            await _manager.ResumeAsync(item.Download);
+        Refresh();
     }
 
     [RelayCommand]
@@ -94,7 +165,8 @@ public partial class MainViewModel : ViewModelBase
         {
             try
             {
-                await _manager.AddAsync(path);
+                var download = await _manager.AddAsync(path);
+                SelectedItem = _all.FirstOrDefault(i => i.Download == download) ?? SelectedItem;
             }
             catch (Exception e) when (e is TorrentFormatException or IOException or UnauthorizedAccessException)
             {
@@ -121,10 +193,12 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnAdded(ManagedDownload download)
     {
-        if (Downloads.Any(d => d.Download == download))
+        if (_all.Any(d => d.Download == download))
             return;
-        Downloads.Insert(0, CreateItem(download));
-        Refresh();
+        var item = CreateItem(download);
+        _all.Insert(0, item);
+        UpdateVisible();
+        SelectedItem ??= item;
     }
 
     private DownloadItemViewModel CreateItem(ManagedDownload download)
@@ -136,29 +210,103 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnRemoved(ManagedDownload download)
     {
-        var item = Downloads.FirstOrDefault(d => d.Download == download);
-        if (item is not null)
-            Downloads.Remove(item);
-        Refresh();
+        var item = _all.FirstOrDefault(d => d.Download == download);
+        if (item is null)
+            return;
+        _all.Remove(item);
+        if (SelectedItem == item)
+            SelectedItem = null;
+        UpdateVisible();
+    }
+
+    private void UpdateVisible()
+    {
+        IEnumerable<DownloadItemViewModel> items = _all;
+        if (_filter != "all")
+            items = items.Where(i => i.Category == _filter);
+        if (SearchText.Trim() is { Length: > 0 } search)
+            items = items.Where(i => i.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        items = SortIndex switch
+        {
+            1 => items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase),
+            2 => items.OrderByDescending(i => i.Progress),
+            3 => items.OrderByDescending(i => i.Speed + i.UploadSpeed),
+            _ => items.OrderByDescending(i => i.Download.AddedAt),
+        };
+        Downloads.SyncTo(items.ToList());
+
+        IsEmpty = _all.Count == 0;
+        NoMatches = !IsEmpty && Downloads.Count == 0;
+        foreach (var filter in Filters)
+            filter.Count = filter.Id == "all" ? _all.Count : _all.Count(i => i.Category == filter.Id);
+        if (SelectedItem is null && Downloads.Count > 0)
+            SelectedItem = Downloads[0];
     }
 
     private void Refresh()
     {
-        foreach (var item in Downloads)
+        foreach (var item in _all)
             item.Refresh();
+        UpdateVisible();
+        Details?.Refresh();
 
-        IsEmpty = Downloads.Count == 0;
-        var downloading = Downloads.Count(d => d.IsDownloading);
-        var seeding = Downloads.Count(d => d.IsSeeding);
-        var count = Downloads.Count == 1 ? "1 download" : $"{Downloads.Count} downloads";
-        var parts = new List<string>();
-        if (downloading > 0 || seeding > 0)
-            parts.Add($"↓ {Format.Speed(Downloads.Sum(d => d.Speed))}  ↑ {Format.Speed(Downloads.Sum(d => d.UploadSpeed))}");
-        if (downloading > 0)
-            parts.Add($"{downloading} baixando");
-        if (seeding > 0)
-            parts.Add($"{seeding} semeando");
-        parts.Add(count);
-        SummaryText = string.Join(" · ", parts);
+        var down = _all.Sum(d => d.Speed);
+        var up = _all.Sum(d => d.UploadSpeed);
+        _sessionDown += (long)down;
+        _sessionUp += (long)up;
+        _downHistory.Push(down);
+        _upHistory.Push(up);
+        DownHistory = _downHistory.Last(60);
+        UpHistory = _upHistory.Last(60);
+        (TotalDownText, TotalDownUnit) = SplitSpeed(down);
+        (TotalUpText, TotalUpUnit) = SplitSpeed(up);
+        SessionText = $"↓ {Format.Bytes(_sessionDown)}   ↑ {Format.Bytes(_sessionUp)}";
+        FooterDown = "↓ " + Format.Speed(down);
+        FooterUp = "↑ " + Format.Speed(up);
+
+        IsListening = _listener?.Port is > 0;
+        PortText = IsListening ? $"Recebendo conexões na porta {_listener!.Port}" : "Sem porta de entrada";
+        var connections = _all.Where(i => i.IsRunning).Sum(i => i.Status.ConnectedPeers);
+        ConnectionsText = connections == 1 ? "1 conexão" : $"{connections} conexões";
+        DiskText = FreeSpace(DownloadFolder);
     }
+
+    private static (string Value, string Unit) SplitSpeed(double bytesPerSecond)
+    {
+        var text = Format.Speed(bytesPerSecond);
+        var space = text.IndexOf(' ');
+        return space < 0 ? (text, "") : (text[..space], text[(space + 1)..]);
+    }
+
+    private static string FreeSpace(string folder)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(folder));
+            if (string.IsNullOrEmpty(root))
+                return "";
+            var drive = new DriveInfo(root);
+            return $"{root.TrimEnd('\\', '/')} {Format.Bytes(drive.AvailableFreeSpace)} livres";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return "";
+        }
+    }
+}
+
+/// <summary>Um filtro da barra lateral, com a contagem de downloads.</summary>
+public partial class FilterViewModel(string id, string label, string dotBrushKey, Action<FilterViewModel> select)
+    : ViewModelBase
+{
+    public string Id { get; } = id;
+    public string Label { get; } = label;
+    public Avalonia.Media.IBrush? DotBrush { get; } =
+        Avalonia.Application.Current?.TryGetResource(dotBrushKey, null, out var brush) == true ? brush as Avalonia.Media.IBrush : null;
+
+    [ObservableProperty] public partial int Count { get; set; }
+    [ObservableProperty] public partial bool IsActive { get; set; }
+
+    [RelayCommand]
+    private void Select() => select(this);
 }

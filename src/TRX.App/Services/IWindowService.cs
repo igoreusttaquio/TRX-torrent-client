@@ -11,5 +11,9 @@ public interface IWindowService
     Task OpenFolderAsync(string path);
 
     /// <summary>Abre o player para um arquivo do torrent. Devolve uma mensagem de erro, ou null.</summary>
-    string? OpenPlayer(TRX.Core.Downloads.ManagedDownload download, int fileIndex);
+    /// <paramref name="closed"/> é chamado quando a janela do player fecha.
+    string? OpenPlayer(TRX.Core.Downloads.ManagedDownload download, int fileIndex, System.Action? closed = null);
+
+    /// <summary>Copia um texto para a área de transferência.</summary>
+    Task CopyAsync(string text);
 }

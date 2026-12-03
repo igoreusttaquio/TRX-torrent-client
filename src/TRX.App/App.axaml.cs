@@ -47,7 +47,7 @@ public partial class App : Application
             _manager = new DownloadManager(DataDirectory, _http, listener: _listener);
 
             var window = new MainWindow();
-            var viewModel = new MainViewModel(_manager, new WindowService(window));
+            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             // Fechar a janela principal fecha o app, mesmo com o player aberto.

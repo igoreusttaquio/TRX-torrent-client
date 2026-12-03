@@ -8,7 +8,7 @@ namespace TRX.Tests.Trackers;
 public class HttpTrackerClientTests
 {
     private static readonly InfoHash Hash = InfoHash.FromHex("a1dfefec1a9dd7fa8a041ebeeea271db55126d2f");
-    private static readonly byte[] TestPeerId = "-TX0001-abcdefghijkl"u8.ToArray();
+    private static readonly byte[] TestPeerId = "-TX0100-abcdefghijkl"u8.ToArray();
 
     private static TrackerAnnounceRequest Request(TrackerEvent trackerEvent = TrackerEvent.Started) => new(
         Hash, TestPeerId, Port: 6881, Uploaded: 0, Downloaded: 10, Left: 990, trackerEvent);
@@ -28,7 +28,7 @@ public class HttpTrackerClientTests
         Assert.Equal(
             "https://tracker.exemplo/announce" +
             "?info_hash=%A1%DF%EF%EC%1A%9D%D7%FA%8A%04%1E%BE%EE%A2q%DBU%12m%2F" +
-            "&peer_id=-TX0001-abcdefghijkl&port=6881&uploaded=0&downloaded=10&left=990&compact=1&event=started",
+            "&peer_id=-TX0100-abcdefghijkl&port=6881&uploaded=0&downloaded=10&left=990&compact=1&event=started",
             url.AbsoluteUri);
     }
 
@@ -47,7 +47,7 @@ public class HttpTrackerClientTests
     {
         var id = PeerId.Generate();
         Assert.Equal(20, id.Length);
-        Assert.StartsWith("-TX0001-", Encoding.ASCII.GetString(id));
+        Assert.StartsWith("-TX0100-", Encoding.ASCII.GetString(id));
         Assert.NotEqual(id, PeerId.Generate());
     }
 

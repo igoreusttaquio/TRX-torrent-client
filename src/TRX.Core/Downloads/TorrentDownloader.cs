@@ -133,7 +133,8 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 availability,
                 _sessions.Count(s => s.IsReady && s.IsSeed),
                 Interlocked.Read(ref _wastedBytes),
-                DateTimeOffset.UtcNow - _startedAt);
+                DateTimeOffset.UtcNow - _startedAt,
+                _picker?.PriorityStart ?? -1);
         }
     }
 

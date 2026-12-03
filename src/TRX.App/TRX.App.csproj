@@ -6,6 +6,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/trx.ico</ApplicationIcon>
     <AssemblyName>TRX</AssemblyName>
+    <Version>0.1.0</Version>
     <Product>TRX Torrent</Product>
   </PropertyGroup>
 

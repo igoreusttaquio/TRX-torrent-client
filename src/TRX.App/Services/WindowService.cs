@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 
 namespace TRX.App.Services;
@@ -40,18 +41,27 @@ public sealed class WindowService(TopLevel topLevel) : IWindowService
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 
-    public string? OpenPlayer(TRX.Core.Downloads.ManagedDownload download, int fileIndex)
+    public string? OpenPlayer(TRX.Core.Downloads.ManagedDownload download, int fileIndex, Action? closed = null)
     {
         try
         {
             var model = new TRX.App.Player.PlayerViewModel(download, fileIndex);
-            new TRX.App.Player.PlayerWindow(model).Show();
+            var player = new TRX.App.Player.PlayerWindow(model);
+            if (closed is not null)
+                player.Closed += (_, _) => closed();
+            player.Show();
             return null;
         }
         catch (Exception e) when (e is LibVLCSharp.Shared.VLCException or DllNotFoundException or InvalidOperationException)
         {
             return "Não deu para abrir o player (LibVLC): " + e.Message;
         }
+    }
+
+    public async Task CopyAsync(string text)
+    {
+        if (topLevel.Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(text);
     }
 
     public async Task OpenFolderAsync(string path)

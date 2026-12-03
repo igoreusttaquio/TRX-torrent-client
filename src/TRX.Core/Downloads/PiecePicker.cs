@@ -65,10 +65,11 @@ public sealed class PiecePicker
         foreach (var piece in _active.Keys)
             if (states[piece] != PieceState.Have)
                 states[piece] = PieceState.Downloading;
-        if (_priorityStart >= 0 && _priorityStart < states.Length)
-            states[_priorityStart] = PieceState.Player;
         return states;
     }
+
+    /// <summary>Primeiro pedaço da janela de streaming (onde o player lê), ou -1.</summary>
+    public int PriorityStart => _priorityStart;
     public bool IsComplete => _have.AllSet;
     public int ActivePieces => _active.Count;
 

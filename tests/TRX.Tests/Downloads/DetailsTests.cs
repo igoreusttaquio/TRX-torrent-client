@@ -16,7 +16,7 @@ public class DetailsTests
     [InlineData("-TR2940-abcdefghijkl", "Transmission 2.94")]
     [InlineData("-DE2110-abcdefghijkl", "Deluge 2.1.1")]
     [InlineData("-LT2A00-abcdefghijkl", "libtorrent 2.10")]
-    [InlineData("-TX0001-abcdefghijkl", "TRX 0.0.0.1")]
+    [InlineData("-TX0100-abcdefghijkl", "TRX 0.1")]
     [InlineData("-ZZ1000-abcdefghijkl", "ZZ 1.0")]
     [InlineData("M7-2-2--abcdefghijkl", "Mainline")]
     [InlineData("xxxxxxxxxxxxxxxxxxxx", "Desconhecido")]

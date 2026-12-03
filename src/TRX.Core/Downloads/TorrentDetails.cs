@@ -47,13 +47,12 @@ public enum PieceState : byte
     Downloading,
     /// <summary>Faltando, dentro da janela de streaming.</summary>
     Window,
-    /// <summary>O pedaço onde o player está lendo.</summary>
-    Player,
 }
 
 /// <summary>Tudo que o painel de detalhes mostra além do <see cref="DownloadStatus"/>.</summary>
 /// <param name="Pieces">Um <see cref="PieceState"/> por pedaço.</param>
 /// <param name="Availability">Quantos peers conectados têm cada pedaço; vazio se parado.</param>
+/// <param name="PlayerPiece">O pedaço onde o player está lendo, ou -1 sem streaming.</param>
 public sealed record TorrentDetails(
     IReadOnlyList<PeerInfo> Peers,
     IReadOnlyList<TrackerInfo> Trackers,
@@ -61,4 +60,5 @@ public sealed record TorrentDetails(
     int[] Availability,
     int ConnectedSeeds,
     long WastedBytes,
-    TimeSpan ActiveTime);
+    TimeSpan ActiveTime,
+    int PlayerPiece = -1);

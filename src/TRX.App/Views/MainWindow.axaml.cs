@@ -13,6 +13,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.K && e.KeyModifiers == KeyModifiers.Control)
+            {
+                Search.Focus();
+                Search.SelectAll();
+                e.Handled = true;
+            }
+        };
     }
 
     private static string[] TorrentFiles(DragEventArgs e)

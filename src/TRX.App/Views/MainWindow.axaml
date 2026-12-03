@@ -1,140 +1,581 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TRX.App.ViewModels"
+        xmlns:c="using:TRX.App.Controls"
         x:Class="TRX.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/trx.ico"
         Title="TRX Torrent"
-        Width="980" Height="640" MinWidth="640" MinHeight="420"
+        Width="1320" Height="900" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
         DragDrop.AllowDrop="True">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="*,Auto">
+        <Grid ColumnDefinitions="248,*">
 
-        <!-- Topo: marca e ações -->
-        <DockPanel Grid.Row="0" Margin="28,22,28,14" LastChildFill="False">
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Image Source="/Assets/trx-simbolo.png" Width="34" Height="34" />
-                <TextBlock Classes="heading" Text="TRX Torrent" FontSize="24" VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
-                <Button Classes="secondary" Command="{Binding ChangeFolderCommand}"
-                        ToolTip.Tip="{Binding DownloadFolder, StringFormat='Os novos downloads vão para {0}. Clique para trocar.'}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
-                        <TextBlock Text="{Binding DownloadFolderName}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+            <!-- ================= BARRA LATERAL ================= -->
+            <Border Grid.Column="0" Background="{StaticResource TrxDeepBrush}"
+                    BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="0,0,1,0">
+                <StackPanel Margin="16,22" Spacing="22">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0">
+                        <Image Source="/Assets/trx-simbolo.png" Width="30" Height="30" />
+                        <TextBlock Classes="heading" Text="TRX Torrent" FontSize="21" VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
-                <Button Classes="primary" Command="{Binding AddTorrentCommand}" HotKey="Ctrl+O"
-                        AutomationProperties.Name="Adicionar .torrent"
-                        ToolTip.Tip="Adicionar arquivo .torrent (Ctrl+O)">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
-                        <TextBlock Text="Adicionar .torrent" />
+
+                    <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="42"
+                            Command="{Binding AddTorrentCommand}" HotKey="Ctrl+O"
+                            AutomationProperties.Name="Adicionar .torrent" ToolTip.Tip="Adicionar arquivo .torrent (Ctrl+O)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <c:LucideIcon Data="{StaticResource IconPlus}" StrokeThickness="2.4" />
+                            <TextBlock Text="Adicionar .torrent" />
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="label" Text="DOWNLOADS" Margin="10,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Filters}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilterViewModel">
+                                    <Button Classes="filter" Classes.active="{Binding IsActive}" Margin="0,1"
+                                            Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                            <Ellipse Width="8" Height="8" Fill="{Binding DotBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            <Border Grid.Column="2" Background="{StaticResource TrxNightBrush}" CornerRadius="10" Padding="8,2"
+                                                    VerticalAlignment="Center" MinWidth="26">
+                                                <TextBlock Text="{Binding Count}" FontSize="12" Foreground="{StaticResource TrxMutedBrush}"
+                                                           HorizontalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
-                </Button>
-            </StackPanel>
-        </DockPanel>
 
-        <!-- Aviso de erro -->
-        <Border Grid.Row="1" Margin="28,0,28,12" Padding="16,10" CornerRadius="8"
-                Background="#3A2220" BorderBrush="{StaticResource TrxSparkBrush}" BorderThickness="1"
-                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding DismissMessageCommand}"
-                        Content="✕" Padding="0" ToolTip.Tip="Fechar" />
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            </DockPanel>
-        </Border>
-
-        <!-- Lista de downloads -->
-        <ScrollViewer Grid.Row="2" Padding="28,0,28,20" IsVisible="{Binding !IsEmpty}">
-            <ItemsControl ItemsSource="{Binding Downloads}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="10" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:DownloadItemViewModel">
-                        <Border Classes="card">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                           ToolTip.Tip="{Binding Name}" />
-
-                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="12,0,0,0">
-                                    <Button Classes="watch" Command="{Binding WatchCommand}" IsVisible="{Binding HasVideo}"
-                                            ToolTip.Tip="Assistir enquanto baixa" AutomationProperties.Name="Assistir" Margin="0,0,6,0">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <PathIcon Data="{StaticResource IconPlay}" Width="11" Height="11" />
-                                            <TextBlock Text="Assistir" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Classes="icon" Command="{Binding PauseCommand}" IsVisible="{Binding IsRunning}"
-                                            ToolTip.Tip="{Binding PauseTip}" AutomationProperties.Name="Pausar">
-                                        <PathIcon Data="{StaticResource IconPause}" />
-                                    </Button>
-                                    <Button Classes="icon" Command="{Binding ResumeCommand}" IsVisible="{Binding !IsRunning}"
-                                            ToolTip.Tip="{Binding ResumeTip}" AutomationProperties.Name="Retomar">
-                                        <PathIcon Data="{StaticResource IconPlay}" />
-                                    </Button>
-                                    <Button Classes="icon" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Abrir pasta" AutomationProperties.Name="Abrir pasta">
-                                        <PathIcon Data="{StaticResource IconFolder}" />
-                                    </Button>
-                                    <Button Classes="icon" ToolTip.Tip="Remover" AutomationProperties.Name="Remover">
-                                        <PathIcon Data="{StaticResource IconTrash}" />
-                                        <Button.Flyout>
-                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                <MenuItem Header="Remover da lista" Command="{Binding RemoveCommand}" />
-                                                <MenuItem Header="Remover e apagar os arquivos" Command="{Binding RemoveWithFilesCommand}"
-                                                          Foreground="{StaticResource TrxSparkBrush}" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
-                                    </Button>
+                    <Border Classes="box">
+                        <StackPanel Spacing="10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" Text="60 s" />
+                                <TextBlock Classes="label" Text="BANDA AGORA" />
+                            </DockPanel>
+                            <Grid ColumnDefinitions="*,*">
+                                <StackPanel>
+                                    <TextBlock Classes="muted" FontSize="11" Text="↓ Download" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Classes="heading down" FontSize="20" Text="{Binding TotalDownText}" />
+                                        <TextBlock Classes="down" FontSize="12" Text="{Binding TotalDownUnit}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                    </StackPanel>
                                 </StackPanel>
-
-                                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="download" Margin="0,10,0,10"
-                                             Classes.paused="{Binding IsPaused}" Classes.failed="{Binding IsFailed}"
-                                             Classes.seeding="{Binding IsSeeding}"
-                                             Minimum="0" Maximum="100" Value="{Binding Progress}" />
-
-                                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" ItemSpacing="18">
-                                    <TextBlock Classes="muted" Text="{Binding StatusText}"
-                                               Foreground="{StaticResource TrxCurrentBrush}" IsVisible="{Binding IsDownloading}" />
-                                    <TextBlock Classes="muted" Text="{Binding StatusText}"
-                                               Foreground="{StaticResource TrxSparkBrush}" IsVisible="{Binding IsSeeding}" />
-                                    <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding ShowPlainStatus}" />
-                                    <TextBlock Classes="muted" Text="{Binding ProgressText}" />
-                                    <TextBlock Classes="muted" Text="{Binding SizeText}" />
-                                    <TextBlock Classes="muted" Text="{Binding SpeedText}" IsVisible="{Binding IsDownloading}" />
-                                    <TextBlock Classes="muted" Text="{Binding PeersText}"
-                                               IsVisible="{Binding PeersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <TextBlock Classes="muted" Text="{Binding RemainingText}" IsVisible="{Binding IsDownloading}" />
-                                    <TextBlock Classes="muted" Text="{Binding UploadText}" Foreground="{StaticResource TrxSparkBrush}"
-                                               IsVisible="{Binding UploadText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </WrapPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Classes="muted" FontSize="11" Text="↑ Upload" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Classes="heading up" FontSize="20" Text="{Binding TotalUpText}" />
+                                        <TextBlock Classes="up" FontSize="12" Text="{Binding TotalUpUnit}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                    </StackPanel>
+                                </StackPanel>
                             </Grid>
+                            <c:Sparkline Height="56" Values="{Binding DownHistory}" SecondValues="{Binding UpHistory}" ShowArea="True"
+                                         Stroke="{StaticResource TrxCurrentBrush}" SecondStroke="{StaticResource TrxSparkBrush}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="muted" FontSize="11" Text="Nesta sessão" />
+                                <TextBlock Classes="muted" FontSize="12" Foreground="{StaticResource TrxSoftBrush}" Text="{Binding SessionText}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- ================= CONTEÚDO ================= -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,400">
+
+                <!-- Barra de ferramentas -->
+                <Border Grid.Row="0" BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Name="Search" Classes="search" Text="{Binding SearchText}" PlaceholderText="Buscar nos downloads"
+                                 AutomationProperties.Name="Buscar">
+                            <TextBox.InnerLeftContent>
+                                <c:LucideIcon Data="{StaticResource IconSearch}" Foreground="{StaticResource TrxMutedBrush}" Margin="12,0,2,0" />
+                            </TextBox.InnerLeftContent>
+                            <TextBox.InnerRightContent>
+                                <Border BorderBrush="#2A3545" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Ctrl K" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" />
+                                </Border>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="14,0,0,0">
+                            <TextBlock Classes="muted" FontSize="13" Text="Ordenar" VerticalAlignment="Center" />
+                            <ComboBox Classes="sort" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}"
+                                      AutomationProperties.Name="Ordenar" />
+                        </StackPanel>
+                        <Border Grid.Column="2" BorderBrush="{StaticResource TrxTrackBrush}" BorderThickness="1,0,0,0"
+                                Margin="12,0,0,0" Padding="8,0,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Classes="icon" Command="{Binding PauseAllCommand}" ToolTip.Tip="Pausar todos"
+                                        AutomationProperties.Name="Pausar todos">
+                                    <c:LucideIcon Data="{StaticResource IconPause}" />
+                                </Button>
+                                <Button Classes="icon" Command="{Binding ResumeAllCommand}" ToolTip.Tip="Retomar todos"
+                                        AutomationProperties.Name="Retomar todos">
+                                    <c:LucideIcon Data="{StaticResource IconPlay}" />
+                                </Button>
+                            </StackPanel>
                         </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                    </Grid>
+                </Border>
 
-        <!-- Lista vazia -->
-        <StackPanel Grid.Row="2" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Spacing="14" Margin="0,0,0,40">
-            <Image Source="/Assets/trx-simbolo.png" Width="72" Height="72" Opacity="0.9" />
-            <TextBlock Classes="heading" Text="Nenhum download ainda" FontSize="20" HorizontalAlignment="Center" />
-            <TextBlock Classes="muted" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center"
-                       Text="Clique em Adicionar .torrent ou arraste um arquivo .torrent para esta janela." />
-        </StackPanel>
+                <!-- Aviso de erro -->
+                <Border Grid.Row="1" Margin="24,14,24,0" Padding="14,10" CornerRadius="10"
+                        Background="#2E1C1A" BorderBrush="#6E3326" BorderThickness="1"
+                        IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <c:LucideIcon Data="{StaticResource IconAlert}" Foreground="{StaticResource HealthRiskBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" />
+                        <Button Grid.Column="2" Classes="icon small" Command="{Binding DismissMessageCommand}"
+                                ToolTip.Tip="Fechar" AutomationProperties.Name="Fechar aviso">
+                            <c:LucideIcon Data="{StaticResource IconX}" Width="14" Height="14" />
+                        </Button>
+                    </Grid>
+                </Border>
 
-        <!-- Rodapé -->
-        <Border Grid.Row="3" Background="{StaticResource TrxNightBrush}" Padding="28,9">
+                <!-- Lista -->
+                <ListBox Grid.Row="2" Classes="downloads" ItemsSource="{Binding Downloads}"
+                         SelectedItem="{Binding SelectedItem}" IsVisible="{Binding !IsEmpty}"
+                         AutomationProperties.Name="Downloads">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DownloadItemViewModel">
+                            <Border Classes="card">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                    <!-- Tipo -->
+                                    <Border Classes="tile" Classes.down="{Binding IsDownloading}" Classes.seed="{Binding IsSeeding}"
+                                            VerticalAlignment="Center">
+                                        <c:LucideIcon Data="{Binding KindIcon}" Width="20" Height="20" />
+                                    </Border>
+
+                                    <!-- Nome, barra e números -->
+                                    <StackPanel Grid.Column="1" Margin="16,0" Spacing="8" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold" MaxWidth="560"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
+                                            <Border Classes="chip" IsVisible="{Binding IsPlaying}">
+                                                <TextBlock Text="TOCANDO" />
+                                            </Border>
+                                            <Border Classes="health" IsVisible="{Binding HasHealth}"
+                                                    Classes.fast="{Binding IsHealthFast}" Classes.good="{Binding IsHealthGood}"
+                                                    Classes.slow="{Binding IsHealthSlow}" Classes.risk="{Binding IsHealthRisk}"
+                                                    ToolTip.Tip="{Binding HealthExplanation}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <c:LucideIcon Data="{StaticResource IconActivity}" Width="12" Height="12" StrokeThickness="2.4" />
+                                                    <TextBlock Text="{Binding HealthText}" FontSize="11.5" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <ProgressBar Classes="download" Minimum="0" Maximum="100" Value="{Binding Progress}"
+                                                         Classes.paused="{Binding IsPaused}" Classes.done="{Binding IsCompleted}"
+                                                         Classes.seeding="{Binding IsSeeding}" Classes.failed="{Binding IsFailed}"
+                                                         VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12.5" FontWeight="SemiBold"
+                                                       Width="54" TextAlignment="Right" />
+                                        </Grid>
+                                        <WrapPanel ItemSpacing="18" LineSpacing="4">
+                                            <TextBlock Classes="muted state" Text="{Binding StatusText}"
+                                                       Classes.down="{Binding IsDownloading}" Classes.seed="{Binding IsSeeding}"
+                                                       Classes.failed="{Binding IsFailed}" />
+                                            <TextBlock Classes="muted" Text="{Binding SizeText}" />
+                                            <TextBlock Classes="muted down" Text="{Binding DownText}" />
+                                            <TextBlock Classes="muted up" Text="{Binding UpText}" />
+                                            <TextBlock Classes="muted" Text="{Binding PeersText}"
+                                                       IsVisible="{Binding PeersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="muted" Text="{Binding RatioText}" />
+                                            <TextBlock Classes="muted" Text="{Binding EtaText}"
+                                                       IsVisible="{Binding EtaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+
+                                    <!-- Velocidade recente -->
+                                    <c:Sparkline Grid.Column="2" Width="120" Height="36" Values="{Binding Spark}" Margin="0,0,14,0"
+                                                 Stroke="{StaticResource TrxCurrentBrush}" IsVisible="{Binding !IsSeeding}" />
+                                    <c:Sparkline Grid.Column="2" Width="120" Height="36" Values="{Binding Spark}" Margin="0,0,14,0"
+                                                 Stroke="{StaticResource TrxSparkBrush}" IsVisible="{Binding IsSeeding}" />
+
+                                    <!-- Ações -->
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                        <Button Classes="watch" Command="{Binding WatchCommand}" IsVisible="{Binding HasVideo}" Margin="0,0,6,0"
+                                                ToolTip.Tip="Assistir enquanto baixa" AutomationProperties.Name="Assistir">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <c:LucideIcon Data="{StaticResource IconPlay}" Width="11" Height="11"
+                                                              Fill="{StaticResource TrxCurrentBrush}" />
+                                                <TextBlock Text="Assistir" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="icon" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding ToggleTip}"
+                                                AutomationProperties.Name="{Binding ToggleTip}">
+                                            <Panel>
+                                                <c:LucideIcon Data="{StaticResource IconPause}" IsVisible="{Binding IsRunning}" />
+                                                <c:LucideIcon Data="{StaticResource IconPlay}" IsVisible="{Binding !IsRunning}" />
+                                            </Panel>
+                                        </Button>
+                                        <Button Classes="icon" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Abrir pasta"
+                                                AutomationProperties.Name="Abrir pasta">
+                                            <c:LucideIcon Data="{StaticResource IconFolder}" />
+                                        </Button>
+                                        <Button Classes="icon" ToolTip.Tip="Mais ações" AutomationProperties.Name="Mais ações">
+                                            <c:LucideIcon Data="{StaticResource IconMore}" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="Copiar link magnet" Command="{Binding CopyMagnetCommand}" />
+                                                    <MenuItem Header="Copiar info hash" Command="{Binding CopyInfoHashCommand}" />
+                                                    <Separator />
+                                                    <MenuItem Header="Remover da lista" Command="{Binding RemoveCommand}" />
+                                                    <MenuItem Header="Remover e apagar os arquivos" Command="{Binding RemoveWithFilesCommand}"
+                                                              Foreground="{StaticResource HealthRiskBrush}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Nada no filtro ou na busca -->
+                <StackPanel Grid.Row="2" IsVisible="{Binding NoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <c:LucideIcon Data="{StaticResource IconSearch}" Width="28" Height="28" Foreground="{StaticResource TrxMutedBrush}" />
+                    <TextBlock Classes="muted" FontSize="14" Text="Nenhum download aqui." HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Lista vazia -->
+                <StackPanel Grid.Row="2" Grid.RowSpan="3" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" Spacing="14" Margin="0,0,0,40">
+                    <Image Source="/Assets/trx-simbolo.png" Width="72" Height="72" Opacity="0.9" />
+                    <TextBlock Classes="heading" Text="Nenhum download ainda" FontSize="20" HorizontalAlignment="Center" />
+                    <TextBlock Classes="muted" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center"
+                               Text="Clique em Adicionar .torrent ou arraste um arquivo .torrent para esta janela." />
+                </StackPanel>
+
+                <GridSplitter Grid.Row="3" Classes="details" ResizeDirection="Rows"
+                              IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                <!-- ================= PAINEL DE DETALHES ================= -->
+                <Border Grid.Row="4" Classes="panel" Margin="24,0,24,18"
+                        IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentControl Content="{Binding Details}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:DetailsViewModel">
+                                <DockPanel>
+                                    <!-- Cabeçalho -->
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="18,14,18,0">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Classes="heading" FontSize="17" Text="{Binding Item.Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button Classes="secondary" Command="{Binding Item.CopyMagnetCommand}"
+                                                    AutomationProperties.Name="Copiar magnet">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <c:LucideIcon Data="{StaticResource IconLink}" Width="14" Height="14" />
+                                                    <TextBlock Text="Copiar magnet" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TabControl Classes="details">
+                                        <!-- Geral -->
+                                        <TabItem Header="Geral" AutomationProperties.Name="Geral">
+                                            <ScrollViewer>
+                                                <Grid ColumnDefinitions="*,24,*" Margin="18,14,18,18">
+                                                    <StackPanel Spacing="10">
+                                                        <DockPanel>
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14">
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <Border Width="10" Height="3" CornerRadius="2" Background="{StaticResource TrxCurrentBrush}" VerticalAlignment="Center" />
+                                                                    <TextBlock Classes="muted" FontSize="12" Text="Download" />
+                                                                </StackPanel>
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <Border Width="10" Height="3" CornerRadius="2" Background="{StaticResource TrxSparkBrush}" VerticalAlignment="Center" />
+                                                                    <TextBlock Classes="muted" FontSize="12" Text="Upload" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                            <TextBlock Text="Velocidade nos últimos 5 minutos" FontSize="13" FontWeight="SemiBold" />
+                                                        </DockPanel>
+                                                        <Border Background="#0F141C" BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="1"
+                                                                CornerRadius="10" Height="170" ClipToBounds="True">
+                                                            <c:SpeedChart Download="{Binding ChartDown}" Upload="{Binding ChartUp}" />
+                                                        </Border>
+                                                        <Border CornerRadius="10" Padding="14,12" Background="#0F2421" BorderBrush="#144A43" BorderThickness="1">
+                                                            <Grid ColumnDefinitions="Auto,*">
+                                                                <c:LucideIcon Data="{StaticResource IconActivity}" Width="18" Height="18"
+                                                                              Foreground="{StaticResource TrxCurrentLightBrush}" VerticalAlignment="Top" Margin="0,1,12,0" />
+                                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                                    <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TrxCurrentLightBrush}"
+                                                                               Text="{Binding Item.HealthText, StringFormat='Saúde: {0}'}" />
+                                                                    <TextBlock FontSize="12.5" Foreground="{StaticResource TrxSoftBrush}" TextWrapping="Wrap"
+                                                                               Text="{Binding Item.HealthExplanation}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2" Spacing="14">
+                                                        <ItemsControl ItemsSource="{Binding Facts}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Columns="2" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:FactViewModel">
+                                                                    <StackPanel Spacing="3" Margin="0,0,16,14">
+                                                                        <TextBlock Classes="muted" FontSize="12" Text="{Binding Key}" />
+                                                                        <TextBlock FontSize="13" FontWeight="Medium" Text="{Binding Value}"
+                                                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Value}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <StackPanel Spacing="3">
+                                                            <TextBlock Classes="muted" FontSize="12" Text="Info hash" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <SelectableTextBlock Classes="mono" Text="{Binding InfoHash}" VerticalAlignment="Center"
+                                                                                     FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                                <Button Classes="icon small" Command="{Binding Item.CopyInfoHashCommand}"
+                                                                        ToolTip.Tip="Copiar info hash" AutomationProperties.Name="Copiar info hash">
+                                                                    <c:LucideIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                        <StackPanel Spacing="3">
+                                                            <TextBlock Classes="muted" FontSize="12" Text="Pasta" />
+                                                            <TextBlock FontSize="13" FontWeight="Medium" Text="{Binding FolderPath}" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding FolderPath}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </ScrollViewer>
+                                        </TabItem>
+
+                                        <!-- Arquivos -->
+                                        <TabItem AutomationProperties.Name="Arquivos">
+                                            <TabItem.Header>
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="Arquivos" />
+                                                    <TextBlock Text="{Binding FilesCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </TabItem.Header>
+                                            <DockPanel Margin="6,4,6,10">
+                                                <Border DockPanel.Dock="Top" Classes="thead">
+                                                    <Grid ColumnDefinitions="*,110,280,110">
+                                                        <TextBlock Classes="th" Text="ARQUIVO" />
+                                                        <TextBlock Classes="th" Grid.Column="1" Text="TAMANHO" />
+                                                        <TextBlock Classes="th" Grid.Column="2" Text="PROGRESSO" />
+                                                    </Grid>
+                                                </Border>
+                                                <ScrollViewer>
+                                                    <ItemsControl ItemsSource="{Binding Files}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:FileRowViewModel">
+                                                                <Border Classes="tr">
+                                                                    <Grid ColumnDefinitions="*,110,280,110">
+                                                                        <Grid ColumnDefinitions="Auto,*" Margin="0,0,16,0">
+                                                                            <c:LucideIcon Data="{StaticResource IconFilm}" Foreground="{StaticResource TrxMutedBrush}" IsVisible="{Binding IsVideo}" />
+                                                                            <c:LucideIcon Data="{StaticResource IconFile}" Foreground="{StaticResource TrxMutedBrush}" IsVisible="{Binding !IsVideo}" />
+                                                                            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                                                        </Grid>
+                                                                        <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                        <Grid Grid.Column="2" ColumnDefinitions="*,56" Margin="0,0,20,0">
+                                                                            <ProgressBar Classes="download thin" Minimum="0" Maximum="100" Value="{Binding Progress}" VerticalAlignment="Center" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12" TextAlignment="Right" />
+                                                                        </Grid>
+                                                                        <Button Grid.Column="3" Classes="watch" HorizontalAlignment="Right" Padding="10,4"
+                                                                                IsVisible="{Binding IsVideo}" Content="Assistir"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:DetailsViewModel)DataContext).WatchCommand}"
+                                                                                CommandParameter="{Binding}" AutomationProperties.Name="Assistir arquivo" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </DockPanel>
+                                        </TabItem>
+
+                                        <!-- Peers -->
+                                        <TabItem AutomationProperties.Name="Peers">
+                                            <TabItem.Header>
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="Peers" />
+                                                    <TextBlock Text="{Binding PeersCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </TabItem.Header>
+                                            <Panel>
+                                                <DockPanel Margin="6,4,6,10" IsVisible="{Binding HasPeers}">
+                                                    <Border DockPanel.Dock="Top" Classes="thead">
+                                                        <Grid ColumnDefinitions="210,*,130,220,110,110">
+                                                            <TextBlock Classes="th" Text="ENDEREÇO" />
+                                                            <TextBlock Classes="th" Grid.Column="1" Text="CLIENTE" />
+                                                            <TextBlock Classes="th" Grid.Column="2" Text="CONEXÃO" />
+                                                            <TextBlock Classes="th" Grid.Column="3" Text="TEM DO TORRENT" />
+                                                            <TextBlock Classes="th" Grid.Column="4" Text="↓ RECEBENDO" />
+                                                            <TextBlock Classes="th" Grid.Column="5" Text="↑ ENVIANDO" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <ScrollViewer>
+                                                        <ItemsControl ItemsSource="{Binding Peers}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:PeerRowViewModel">
+                                                                    <Border Classes="tr" ToolTip.Tip="{Binding StateTip}">
+                                                                        <Grid ColumnDefinitions="210,*,130,220,110,110">
+                                                                            <TextBlock Classes="mono" Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Client}" />
+                                                                            <TextBlock Grid.Column="2" Text="{Binding Connection}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                            <Grid Grid.Column="3" ColumnDefinitions="*,50" Margin="0,0,20,0">
+                                                                                <ProgressBar Classes="download thin peer" Minimum="0" Maximum="100" Value="{Binding Progress}" VerticalAlignment="Center" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12" TextAlignment="Right" />
+                                                                            </Grid>
+                                                                            <TextBlock Grid.Column="4" Classes="down" Text="{Binding DownText}" />
+                                                                            <TextBlock Grid.Column="5" Classes="up" Text="{Binding UpText}" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </ScrollViewer>
+                                                </DockPanel>
+                                                <StackPanel IsVisible="{Binding !HasPeers}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                                                    <c:LucideIcon Data="{StaticResource IconUsers}" Width="26" Height="26" Foreground="{StaticResource TrxMutedBrush}" HorizontalAlignment="Center" />
+                                                    <TextBlock Classes="muted" FontSize="13" Text="Nenhum peer conectado agora." />
+                                                </StackPanel>
+                                            </Panel>
+                                        </TabItem>
+
+                                        <!-- Pedaços -->
+                                        <TabItem AutomationProperties.Name="Pedaços">
+                                            <TabItem.Header>
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="Pedaços" />
+                                                    <TextBlock Text="{Binding PiecesCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </TabItem.Header>
+                                            <DockPanel Margin="18,14,18,16">
+                                                <WrapPanel DockPanel.Dock="Top" ItemSpacing="20" LineSpacing="6" Margin="0,0,0,12">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="{StaticResource TrxCurrentBrush}" />
+                                                        <TextBlock Classes="muted" FontSize="12" Text="{Binding PiecesLegendHave}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#7FE5D9" />
+                                                        <TextBlock Classes="muted" FontSize="12" Text="Baixando agora" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsStreaming}">
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="White" />
+                                                        <TextBlock Classes="muted" FontSize="12" Text="Posição do player" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsStreaming}">
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#2C6E67" />
+                                                        <TextBlock Classes="muted" FontSize="12" Text="{Binding PiecesLegendWindow}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#253040" />
+                                                        <TextBlock Classes="muted" FontSize="12" Text="Faltando" />
+                                                    </StackPanel>
+                                                </WrapPanel>
+                                                <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,12,0,0">
+                                                    <TextBlock Classes="muted" FontSize="12" Text="Disponibilidade na rede (cópias de cada trecho entre os peers conectados)" />
+                                                    <c:AvailabilityBar Height="14" Availability="{Binding Availability}" />
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Classes="muted" FontSize="11" Text="início" />
+                                                        <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" Text="fim" />
+                                                        <TextBlock Classes="muted" FontSize="11" Text="{Binding AvailabilityText}" HorizontalAlignment="Center" />
+                                                    </DockPanel>
+                                                </StackPanel>
+                                                <c:PieceMap Pieces="{Binding Pieces}" PlayerPiece="{Binding PlayerPiece}" AutomationProperties.Name="Mapa de pedaços" />
+                                            </DockPanel>
+                                        </TabItem>
+
+                                        <!-- Trackers -->
+                                        <TabItem AutomationProperties.Name="Trackers">
+                                            <TabItem.Header>
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="Trackers" />
+                                                    <TextBlock Text="{Binding TrackersCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </TabItem.Header>
+                                            <DockPanel Margin="6,4,6,10">
+                                                <Border DockPanel.Dock="Top" Classes="thead">
+                                                    <Grid ColumnDefinitions="*,160,80,90,100,130">
+                                                        <TextBlock Classes="th" Text="ENDEREÇO" />
+                                                        <TextBlock Classes="th" Grid.Column="1" Text="STATUS" />
+                                                        <TextBlock Classes="th" Grid.Column="2" Text="SEEDS" />
+                                                        <TextBlock Classes="th" Grid.Column="3" Text="BAIXANDO" />
+                                                        <TextBlock Classes="th" Grid.Column="4" Text="PEERS DADOS" />
+                                                        <TextBlock Classes="th" Grid.Column="5" Text="PRÓXIMO ANÚNCIO" />
+                                                    </Grid>
+                                                </Border>
+                                                <ScrollViewer>
+                                                    <ItemsControl ItemsSource="{Binding Trackers}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:TrackerRowViewModel">
+                                                                <Border Classes="tr" ToolTip.Tip="{Binding Message}">
+                                                                    <Grid ColumnDefinitions="*,160,80,90,100,130">
+                                                                        <TextBlock Classes="mono" Text="{Binding Url}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
+                                                                            <Ellipse Classes="dot" Classes.ok="{Binding IsWorking}" Classes.error="{Binding IsError}" />
+                                                                            <TextBlock Text="{Binding StatusText}" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Grid.Column="2" Text="{Binding Seeds}" />
+                                                                        <TextBlock Grid.Column="3" Text="{Binding Leechers}" />
+                                                                        <TextBlock Grid.Column="4" Text="{Binding PeersReceived}" />
+                                                                        <TextBlock Grid.Column="5" Text="{Binding NextText}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </DockPanel>
+                                        </TabItem>
+                                    </TabControl>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ================= BARRA DE STATUS ================= -->
+        <Border Grid.Row="1" Background="{StaticResource TrxDeepBrush}" BorderBrush="{StaticResource TrxLineBrush}"
+                BorderThickness="0,1,0,0" Padding="24,6">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding DownloadFolder}"
-                           TextTrimming="CharacterEllipsis" MaxWidth="420" />
-                <TextBlock Classes="muted" Text="{Binding SummaryText}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18">
+                    <TextBlock Classes="muted down" FontSize="12" Text="{Binding FooterDown}" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted up" FontSize="12" Text="{Binding FooterUp}" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Version}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="14" Height="14" VerticalAlignment="Center"
+                                      Foreground="{StaticResource TrxCurrentLightBrush}" IsVisible="{Binding IsListening}" />
+                        <TextBlock FontSize="12" Text="{Binding PortText}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource TrxCurrentLightBrush}" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding ConnectionsText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <c:LucideIcon Data="{StaticResource IconHardDrive}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding DiskText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                    </StackPanel>
+                    <Button Classes="icon" Width="NaN" Height="26" Padding="8,0" Command="{Binding ChangeFolderCommand}"
+                            ToolTip.Tip="{Binding DownloadFolder, StringFormat='Novos downloads vão para {0}. Clique para trocar.'}"
+                            AutomationProperties.Name="Trocar pasta de downloads">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <c:LucideIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+                            <TextBlock FontSize="12" Text="{Binding DownloadFolderName, StringFormat='Salvando em {0}'}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </DockPanel>
         </Border>
     </Grid>
