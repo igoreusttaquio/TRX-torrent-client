@@ -88,6 +88,6 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
    - Aceite: um vídeo começa a tocar antes de 10% baixado e o app envia dados quando outro cliente pede.
 5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário, instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular. O controle pelo celular não é mais uma página web local: ele segue o plano da parte 2 (`TRX Torrent Plano parte 2 app Android.md`), com o app Android TRX Remote em Flutter, a VPS como ponte (`src/TRX.Relay`), o módulo `src/TRX.Core/Remote` no desktop e pareamento por QR code com token.
    - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e os critérios de aceite das fases da parte 2 passam.
-   - Ordem: a parte 2 só começa depois que a fase 3, a interface do desktop, estiver funcionando. Leia a parte 2 antes de começar esta fase.
+   - Ordem: primeiro a fase 4 e os demais itens desta fase 5. A parte 2 só começa quando não houver mais nenhuma pendência no plano principal. Leia a parte 2 antes de começá-la.
 
 **Identidade visual**: logo B do [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn), cores e fontes da seção Identidade.
