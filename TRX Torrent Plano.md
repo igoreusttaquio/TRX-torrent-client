@@ -22,7 +22,7 @@ O principal diferencial é **streaming com um visual caprichado**. Os outros tr�
 Também entram dois extras:
 
 - **Saúde do torrent**: uma nota simples, de rápido a pode não terminar, calculada a partir de seeds, peers e disponibilidade de cada pedaço. Serve para quem não entende de seeds e peers.
-- **Controle pelo celular**: o app desktop abre uma página web local, que o celular acessa por QR code na mesma rede. Dali dá para adicionar, pausar e acompanhar downloads.
+- **Controle pelo celular**: o app Android TRX Remote, em Flutter, controla o desktop de qualquer lugar usando a VPS como ponte, sem abrir porta no roteador. O pareamento é por QR code. Dali dá para adicionar, pausar e acompanhar downloads. Os detalhes estão no arquivo `TRX Torrent Plano parte 2 app Android.md`.
 
 ## Stack e arquitetura
 
@@ -86,7 +86,8 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
    - Aceite: dá para fazer o download da fase 2 pela interface, sem terminal.
 4. **Diferencial**: modo streaming que prioriza os pedaços em ordem a partir da posição do player, player embutido (LibVLCSharp) e upload para outros peers.
    - Aceite: um vídeo começa a tocar antes de 10% baixado e o app envia dados quando outro cliente pede.
-5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário e instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular (servidor HTTP local no Core, página web simples e pareamento por QR code com token).
-   - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e o celular, depois de ler o QR code, consegue adicionar e pausar downloads.
+5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário, instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular. O controle pelo celular não é mais uma página web local: ele segue o plano da parte 2 (`TRX Torrent Plano parte 2 app Android.md`), com o app Android TRX Remote em Flutter, a VPS como ponte (`src/TRX.Relay`), o módulo `src/TRX.Core/Remote` no desktop e pareamento por QR code com token.
+   - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e os critérios de aceite das fases da parte 2 passam.
+   - Ordem: a parte 2 só começa depois que a fase 3, a interface do desktop, estiver funcionando. Leia a parte 2 antes de começar esta fase.
 
 **Identidade visual**: logo B do [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn), cores e fontes da seção Identidade.
