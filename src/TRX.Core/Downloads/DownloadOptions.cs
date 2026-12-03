@@ -5,8 +5,12 @@ public sealed record DownloadOptions
     /// <summary>Máximo de peers conectados ao mesmo tempo.</summary>
     public int MaxPeers { get; init; } = 40;
 
-    /// <summary>Pedidos de bloco em aberto por peer (o plano pede até 5).</summary>
-    public int MaxPendingRequests { get; init; } = 5;
+    /// <summary>
+    /// Pedidos de bloco em aberto por peer. Com poucos pedidos a conexão fica ociosa
+    /// esperando a ida e volta: 5 x 16 KiB a 100 ms de latência dá só 800 KiB/s por peer.
+    /// 64 deixa 1 MiB em trânsito, o bastante para conexões rápidas e distantes.
+    /// </summary>
+    public int MaxPendingRequests { get; init; } = 64;
 
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
 

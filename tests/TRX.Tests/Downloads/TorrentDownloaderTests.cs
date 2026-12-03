@@ -43,19 +43,28 @@ public class TorrentDownloaderTests
         await AssertFilesMatch(torrent, dir.Path);
     }
 
-    [Fact]
-    public async Task Nunca_passa_de_5_pedidos_em_aberto_por_peer()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(64)]
+    public async Task Respeita_o_limite_de_pedidos_em_aberto_por_peer(int limit)
     {
-        var torrent = MultiFile();
+        // 600 KB = 37 blocos: com limite 64 tudo cabe de uma vez.
+        var torrent = TestTorrent.Create(32 * 1024, ("grande.bin", 600_000));
         using var dir = new TempDirectory();
         await using var seeder = new TestSeeder(torrent, delay: TimeSpan.FromMilliseconds(5));
-        await using var downloader = new TorrentDownloader(torrent.Metainfo, dir.Path, Offline);
+        await using var downloader = new TorrentDownloader(
+            torrent.Metainfo, dir.Path, Offline with { MaxPendingRequests = limit });
         downloader.AddPeers([seeder.EndPoint]);
 
         await RunAsync(downloader);
 
-        Assert.InRange(seeder.MaxOutstanding, 2, 5);
+        var blocks = (600_000 + 16_383) / 16_384;
+        Assert.InRange(seeder.MaxOutstanding, Math.Min(limit, blocks) / 2, Math.Min(limit, blocks));
     }
+
+    [Fact]
+    public void O_padrao_e_64_pedidos_por_peer()
+        => Assert.Equal(64, new DownloadOptions().MaxPendingRequests);
 
     [Fact]
     public async Task Descarta_dados_corrompidos_e_termina_com_o_seed_bom()

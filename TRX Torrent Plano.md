@@ -80,7 +80,7 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
 
 1. **Base**: parser e serializador de bencode, leitura do .torrent, cálculo do info hash (SHA-1 do dicionário `info` original) e anúncio HTTP ao tracker com resposta compacta.
    - Aceite: testes do bencode passam e um torrent público, como uma ISO do Ubuntu, devolve uma lista de peers.
-2. **Download**: handshake, mensagens do protocolo (BEP 3), blocos de 16 KiB, até 5 pedidos por peer, conferência de SHA-1 por pedaço, gravação no disco e suporte a vários arquivos.
+2. **Download**: handshake, mensagens do protocolo (BEP 3), blocos de 16 KiB, até 64 pedidos em aberto por peer (configurável; 5 limitava a uns 800 KiB/s por peer), conferência de SHA-1 por pedaço, gravação no disco e suporte a vários arquivos.
    - Aceite: a ISO baixa inteira e o checksum oficial bate.
 3. **App**: janela com lista de downloads, adicionar .torrent, progresso, velocidade, peers, pausar e retomar. Tema escuro com a paleta do plano.
    - Aceite: dá para fazer o download da fase 2 pela interface, sem terminal.
