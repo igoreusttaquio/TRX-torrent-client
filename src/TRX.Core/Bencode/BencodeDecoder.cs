@@ -16,7 +16,7 @@ public static class BencodeDecoder
     public static BValue Decode(ReadOnlyMemory<byte> data)
     {
         var position = 0;
-        var value = ReadValue(data, ref position, depth: 0);
+        var value = ReadValue(data, ref position, depth: 0, strict: true);
         if (position != data.Length)
             throw new BencodeException("Dados extras depois do valor", position);
         return value;
@@ -27,7 +27,19 @@ public static class BencodeDecoder
         => Decode(data) as BDictionary
            ?? throw new BencodeException("Era esperado um dicionário", 0);
 
-    private static BValue ReadValue(ReadOnlyMemory<byte> data, ref int position, int depth)
+    /// <summary>
+    /// Leitura tolerante para mensagens da rede (DHT, extensões): aceita chaves fora de ordem
+    /// (a primeira repetida vale) e dados depois do valor, cujo início fica em <paramref name="consumed"/>.
+    /// </summary>
+    public static BValue DecodeLenient(ReadOnlyMemory<byte> data, out int consumed)
+    {
+        var position = 0;
+        var value = ReadValue(data, ref position, depth: 0, strict: false);
+        consumed = position;
+        return value;
+    }
+
+    private static BValue ReadValue(ReadOnlyMemory<byte> data, ref int position, int depth, bool strict)
     {
         if (depth > MaxDepth)
             throw new BencodeException("Aninhamento profundo demais", position);
@@ -40,8 +52,8 @@ public static class BencodeDecoder
         BValue value = span[position] switch
         {
             (byte)'i' => ReadInteger(span, ref position),
-            (byte)'l' => ReadList(data, ref position, depth),
-            (byte)'d' => ReadDictionary(data, ref position, depth),
+            (byte)'l' => ReadList(data, ref position, depth, strict),
+            (byte)'d' => ReadDictionary(data, ref position, depth, strict),
             >= (byte)'0' and <= (byte)'9' => ReadString(span, ref position),
             var b => throw new BencodeException($"Byte inesperado 0x{b:X2}", position),
         };
@@ -88,7 +100,7 @@ public static class BencodeDecoder
         return new BString(span.Slice(dataStart, length));
     }
 
-    private static BList ReadList(ReadOnlyMemory<byte> data, ref int position, int depth)
+    private static BList ReadList(ReadOnlyMemory<byte> data, ref int position, int depth, bool strict)
     {
         position++; // 'l'
         var list = new BList();
@@ -98,13 +110,13 @@ public static class BencodeDecoder
                 throw new BencodeException("Lista sem 'e' no fim", position);
             if (data.Span[position] == (byte)'e')
                 break;
-            list.Add(ReadValue(data, ref position, depth + 1));
+            list.Add(ReadValue(data, ref position, depth + 1, strict));
         }
         position++; // 'e'
         return list;
     }
 
-    private static BDictionary ReadDictionary(ReadOnlyMemory<byte> data, ref int position, int depth)
+    private static BDictionary ReadDictionary(ReadOnlyMemory<byte> data, ref int position, int depth, bool strict)
     {
         position++; // 'd'
         var dictionary = new BDictionary();
@@ -123,12 +135,12 @@ public static class BencodeDecoder
                 throw new BencodeException("Chave de dicionário precisa ser string", position);
 
             var key = ReadString(data.Span, ref position);
-            if (!first && previousKey.Span.SequenceCompareTo(key.Span) >= 0)
+            if (strict && !first && previousKey.Span.SequenceCompareTo(key.Span) >= 0)
                 throw new BencodeException("Chaves fora de ordem ou repetidas", keyPosition);
 
-            var value = ReadValue(data, ref position, depth + 1);
+            var value = ReadValue(data, ref position, depth + 1, strict);
             // Chaves com UTF-8 inválido podem virar o mesmo texto depois de lidas.
-            if (!dictionary.TryAdd(Encoding.UTF8.GetString(key.Span), value))
+            if (!dictionary.TryAdd(Encoding.UTF8.GetString(key.Span), value) && strict)
                 throw new BencodeException("Chave repetida depois de ler como UTF-8", keyPosition);
 
             previousKey = key.Memory;

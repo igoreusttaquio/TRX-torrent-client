@@ -1,3 +1,4 @@
+using System.Buffers;
 using TRX.Core.Bencode;
 
 namespace TRX.Core.Torrents;
@@ -8,6 +9,7 @@ public sealed class TorrentMetainfo
     public const int PieceHashLength = 20;
 
     private readonly byte[] _pieceHashes;
+    private byte[] _infoBytes = [];
 
     private TorrentMetainfo(
         InfoHash infoHash, string name, long pieceLength, byte[] pieceHashes,
@@ -30,6 +32,9 @@ public sealed class TorrentMetainfo
     }
 
     public InfoHash InfoHash { get; }
+
+    /// <summary>Os bytes originais do dicionário <c>info</c> (o que os peers trocam no BEP 9).</summary>
+    public ReadOnlyMemory<byte> InfoBytes => _infoBytes;
 
     /// <summary>Nome do arquivo (torrent simples) ou da pasta (vários arquivos).</summary>
     public string Name { get; }
@@ -81,6 +86,31 @@ public sealed class TorrentMetainfo
             : PieceLength;
     }
 
+    /// <summary>
+    /// Monta um arquivo .torrent a partir do dicionário <c>info</c> recebido de peers (magnet),
+    /// com os trackers do link. Confere se o SHA-1 bate com <paramref name="expected"/>.
+    /// </summary>
+    public static byte[] BuildTorrentFile(ReadOnlySpan<byte> info, InfoHash expected, IEnumerable<Uri> trackers)
+    {
+        if (InfoHash.Compute(info) != expected)
+            throw new TorrentFormatException("Os metadados recebidos não batem com o info hash do link.");
+
+        var tiers = trackers.Distinct().Select(t => (BValue)new BList([new BString(t.ToString())])).ToList();
+        var output = new System.Buffers.ArrayBufferWriter<byte>();
+        output.Write("d"u8);
+        if (tiers.Count > 0)
+        {
+            output.Write("8:announce"u8);
+            BencodeEncoder.Write(output, ((BList)tiers[0])[0]);
+            output.Write("13:announce-list"u8);
+            BencodeEncoder.Write(output, new BList(tiers));
+        }
+        output.Write("4:info"u8);
+        output.Write(info); // os bytes originais: reencodar poderia mudar o hash
+        output.Write("e"u8);
+        return output.WrittenSpan.ToArray();
+    }
+
     public static async Task<TorrentMetainfo> LoadAsync(string path, CancellationToken cancellationToken = default)
         => Parse(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false));
 
@@ -126,7 +156,7 @@ public sealed class TorrentMetainfo
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : (DateTimeOffset?)null;
 
-        return new TorrentMetainfo(
+        var metainfo = new TorrentMetainfo(
             InfoHash.Compute(info.Raw.Span),
             name,
             pieceLength,
@@ -138,6 +168,8 @@ public sealed class TorrentMetainfo
             ReadText(root, "comment"),
             ReadText(root, "created by"),
             creationDate);
+        metainfo._infoBytes = info.Raw.ToArray();
+        return metainfo;
     }
 
     private static (List<TorrentFile> Files, bool IsMultiFile) ReadFiles(BDictionary info, string name)
