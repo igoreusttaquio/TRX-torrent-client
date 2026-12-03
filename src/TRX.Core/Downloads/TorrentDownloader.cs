@@ -29,6 +29,7 @@ public sealed class TorrentDownloader : IAsyncDisposable
     private PiecePicker? _picker;
     private DownloadState _state = DownloadState.Checking;
     private long _bytesReceived;
+    private int _piecesChecked;
     private string? _lastTrackerError;
 
     public TorrentDownloader(TorrentMetainfo torrent, string downloadDirectory, DownloadOptions? options = null,
@@ -75,8 +76,15 @@ public sealed class TorrentDownloader : IAsyncDisposable
                 Interlocked.Read(ref _bytesReceived),
                 _sessions.Count(s => s.IsReady),
                 _candidates.Count + _active.Count,
-                _lastTrackerError);
+                _lastTrackerError,
+                (double)Volatile.Read(ref _piecesChecked) / Math.Max(1, _torrent.PieceCount));
         }
+    }
+
+    /// <summary>IProgress síncrono: o Progress&lt;T&gt; do .NET posta no contexto e chegaria atrasado.</summary>
+    private sealed class Progress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
     }
 
     /// <summary>Roda até o download terminar ou o token ser cancelado.</summary>
@@ -88,7 +96,8 @@ public sealed class TorrentDownloader : IAsyncDisposable
         try
         {
             _storage.CreateFiles();
-            var have = await _storage.CheckExistingAsync(null, token).ConfigureAwait(false);
+            var checkProgress = new Progress(count => Volatile.Write(ref _piecesChecked, count));
+            var have = await _storage.CheckExistingAsync(checkProgress, token).ConfigureAwait(false);
             lock (_gate)
             {
                 _picker = new PiecePicker(_torrent, have);

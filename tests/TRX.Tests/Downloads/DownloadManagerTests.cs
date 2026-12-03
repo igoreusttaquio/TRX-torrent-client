@@ -174,4 +174,18 @@ public class DownloadManagerTests
         await reopened.LoadAsync();
         Assert.Empty(reopened.Downloads);
     }
+
+    [Fact]
+    public async Task Lista_corrompida_nao_derruba_o_app()
+    {
+        using var f = new Fixture();
+        Directory.CreateDirectory(f.Data);
+        await File.WriteAllTextAsync(Path.Combine(f.Data, "downloads.json"), """{"DefaultDownloadDirectory": "C:\Users"}"""); // barra sem escape: JSON inválido
+
+        await using var manager = f.CreateManager();
+        await manager.LoadAsync();
+
+        Assert.Empty(manager.Downloads);
+        Assert.True(File.Exists(Path.Combine(f.Data, "downloads.json.corrompido")));
+    }
 }

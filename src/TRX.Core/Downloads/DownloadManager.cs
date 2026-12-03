@@ -51,8 +51,17 @@ public sealed class DownloadManager : IAsyncDisposable
             return;
 
         SavedState? state;
-        await using (var stream = File.OpenRead(path))
+        try
+        {
+            await using var stream = File.OpenRead(path);
             state = await JsonSerializer.DeserializeAsync<SavedState>(stream, Json, cancellationToken).ConfigureAwait(false);
+        }
+        catch (JsonException)
+        {
+            // Arquivo estragado: guarda uma cópia para análise e começa com a lista vazia.
+            File.Move(path, path + ".corrompido", overwrite: true);
+            return;
+        }
         if (state is null)
             return;
 

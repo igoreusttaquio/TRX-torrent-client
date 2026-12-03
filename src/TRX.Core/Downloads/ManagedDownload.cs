@@ -51,9 +51,14 @@ public sealed class ManagedDownload
     {
         lock (_gate)
         {
-            if (_downloader is not null && _cts is not null)
-                return _downloader.GetStatus();
-            return _lastStatus!;
+            if (_downloader is null || _cts is null)
+                return _lastStatus!;
+
+            var status = _downloader.GetStatus();
+            // Enquanto confere o disco, mostra o último progresso conhecido em vez de zero.
+            return status.State == DownloadState.Checking
+                ? status with { BytesVerified = _lastStatus!.BytesVerified, PiecesHave = _lastStatus.PiecesHave }
+                : status;
         }
     }
 
