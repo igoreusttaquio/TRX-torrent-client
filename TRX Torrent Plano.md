@@ -59,8 +59,8 @@ Tipografia: Space Grotesk no nome e nos títulos, Inter no texto da interface.
 
 - [ ] Exportar o logo B em SVG e PNG para o ícone do app
 - [ ] Conferir se "TRX Torrent" está livre no GitHub e se há domínio disponível
-- [ ] Criar a solução com TRX.Core, TRX.App e TRX.Tests
-- [ ] Escrever o parser de bencode e testar com um torrent real
+- [x] Criar a solução com TRX.Core, TRX.App e TRX.Tests
+- [x] Escrever o parser de bencode e testar com um torrent real
 - [ ] Decidir a licença do projeto (por exemplo MIT ou GPL)
 - [ ] Definir que player usar no streaming (por exemplo LibVLCSharp)
 
