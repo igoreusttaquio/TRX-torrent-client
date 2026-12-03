@@ -1,42 +1,70 @@
 using System.Net;
+using TRX.Core.Peers;
 using TRX.Core.Torrents;
 
 namespace TRX.Core.Downloads;
 
 /// <summary>
 /// Um download na lista do app. Pausar cancela o <see cref="TorrentDownloader"/>;
-/// retomar cria outro, que confere o disco e continua de onde parou.
+/// retomar cria outro, que continua de onde parou. Depois de completo, rodar é semear.
 /// </summary>
 public sealed class ManagedDownload
 {
     private readonly DownloadOptions _options;
     private readonly HttpClient? _httpClient;
+    private readonly PeerListener? _listener;
     private readonly List<IPEndPoint> _extraPeers = [];
     private readonly object _gate = new();
 
     private TorrentDownloader? _downloader;
     private CancellationTokenSource? _cts;
     private Task _run = Task.CompletedTask;
-    private DownloadStatus? _lastStatus;
+    private DownloadStatus _lastStatus;
+    private Bitfield? _have;
+    private bool _completed;
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
-        DownloadOptions options, HttpClient? httpClient, long knownVerifiedBytes, bool completed)
+        DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
+        long knownVerifiedBytes, bool completed)
     {
         Torrent = torrent;
         DownloadDirectory = downloadDirectory;
         AddedAt = addedAt;
         _options = options;
         _httpClient = httpClient;
-        IsCompleted = completed;
-        _lastStatus = InitialStatus(completed ? DownloadState.Completed : DownloadState.Paused,
-            completed ? torrent.TotalLength : knownVerifiedBytes);
+        _listener = listener;
+        _have = have;
+        _completed = completed || have?.AllSet == true;
+        if (_completed && _have is null)
+        {
+            _have = new Bitfield(torrent.PieceCount);
+            _have.SetAll();
+        }
+
+        var verified = _have is not null ? VerifiedBytes(_have) : knownVerifiedBytes;
+        _lastStatus = new DownloadStatus(
+            _completed ? DownloadState.Completed : DownloadState.Paused,
+            _have?.CountSet ?? 0, torrent.PieceCount, verified, torrent.TotalLength, 0, 0, 0, null);
     }
 
     public TorrentMetainfo Torrent { get; }
     public string DownloadDirectory { get; }
     public DateTimeOffset AddedAt { get; }
-    public bool IsCompleted { get; private set; }
     public bool IsRunning { get { lock (_gate) return _cts is not null; } }
+
+    /// <summary>Tem todos os pedaços (concluído parado ou semeando).</summary>
+    public bool IsCompleted
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (_downloader is not null && _cts is not null)
+                    return _downloader.GetStatus().State is DownloadState.Completed or DownloadState.Seeding;
+                return _completed;
+            }
+        }
+    }
 
     /// <summary>Mensagem do último erro, por exemplo disco cheio. Some ao retomar.</summary>
     public string? Error { get; private set; }
@@ -52,39 +80,49 @@ public sealed class ManagedDownload
         lock (_gate)
         {
             if (_downloader is null || _cts is null)
-                return _lastStatus!;
+                return _lastStatus;
 
             var status = _downloader.GetStatus();
             // Enquanto confere o disco, mostra o último progresso conhecido em vez de zero.
             return status.State == DownloadState.Checking
-                ? status with { BytesVerified = _lastStatus!.BytesVerified, PiecesHave = _lastStatus.PiecesHave }
+                ? status with { BytesVerified = _lastStatus.BytesVerified, PiecesHave = _lastStatus.PiecesHave }
                 : status;
         }
+    }
+
+    /// <summary>Os pedaços que já temos, para salvar e retomar sem conferir o disco.</summary>
+    public Bitfield? GetHave()
+    {
+        lock (_gate)
+            return (_cts is not null ? _downloader?.GetHave() : null) ?? _have?.Clone();
     }
 
     /// <summary>Peers conhecidos por fora do tracker (usado nos testes).</summary>
     public void AddPeers(IEnumerable<IPEndPoint> peers)
     {
+        var list = peers.ToList();
         lock (_gate)
         {
-            _extraPeers.AddRange(peers);
-            _downloader?.AddPeers(peers);
+            _extraPeers.AddRange(list);
+            _downloader?.AddPeers(list);
         }
     }
 
+    /// <summary>Começa (ou retoma) o download; se já está completo, começa a semear.</summary>
     public void Start()
     {
         lock (_gate)
         {
-            if (_cts is not null || IsCompleted)
+            if (_cts is not null)
                 return;
             Error = null;
             _cts = new CancellationTokenSource();
-            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient);
+            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener);
             _downloader.AddPeers(_extraPeers);
             var downloader = _downloader;
             var token = _cts.Token;
-            _run = Task.Run(() => RunAsync(downloader, token), CancellationToken.None);
+            var have = _have?.Clone();
+            _run = Task.Run(() => RunAsync(downloader, have, token), CancellationToken.None);
         }
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -104,18 +142,18 @@ public sealed class ManagedDownload
         await run.ConfigureAwait(false);
     }
 
-    /// <summary>Espera o download terminar (ou parar). Útil em testes.</summary>
+    /// <summary>Espera o download parar. Útil em testes.</summary>
     public Task WhenStoppedAsync()
     {
         lock (_gate)
             return _run;
     }
 
-    private async Task RunAsync(TorrentDownloader downloader, CancellationToken token)
+    private async Task RunAsync(TorrentDownloader downloader, Bitfield? have, CancellationToken token)
     {
         try
         {
-            await downloader.RunAsync(token).ConfigureAwait(false);
+            await downloader.RunAsync(token, have).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -129,10 +167,11 @@ public sealed class ManagedDownload
             var status = downloader.GetStatus();
             lock (_gate)
             {
-                IsCompleted = status.State == DownloadState.Completed;
+                _have = downloader.GetHave() ?? _have;
+                _completed = _have?.AllSet == true;
                 _lastStatus = status with
                 {
-                    State = IsCompleted ? DownloadState.Completed
+                    State = _completed ? DownloadState.Completed
                         : Error is not null ? DownloadState.Failed
                         : DownloadState.Paused,
                     ConnectedPeers = 0,
@@ -146,6 +185,12 @@ public sealed class ManagedDownload
         }
     }
 
-    private DownloadStatus InitialStatus(DownloadState state, long verified) => new(
-        state, 0, Torrent.PieceCount, verified, Torrent.TotalLength, 0, 0, 0, null);
+    private long VerifiedBytes(Bitfield have)
+    {
+        long total = 0;
+        for (var i = 0; i < have.Length; i++)
+            if (have[i])
+                total += Torrent.GetPieceSize(i);
+        return total;
+    }
 }

@@ -55,6 +55,20 @@ public sealed class PeerConnection : IAsyncDisposable
         return new PeerConnection(stream, stream, remote, null);
     }
 
+    /// <summary>
+    /// Responde a uma conexão recebida pelo <see cref="PeerListener"/>, que já leu o handshake do outro lado.
+    /// </summary>
+    public static async Task<PeerConnection> AcceptAsync(IncomingPeer incoming, byte[] peerId, CancellationToken cancellationToken)
+    {
+        if (incoming.RemoteHandshake.PeerId.AsSpan().SequenceEqual(peerId))
+            throw new PeerProtocolException("Conexão consigo mesmo.");
+
+        var stream = incoming.Client.GetStream();
+        var ours = new Handshake(incoming.RemoteHandshake.InfoHash, peerId);
+        await stream.WriteAsync(ours.ToBytes(), cancellationToken).ConfigureAwait(false);
+        return new PeerConnection(stream, incoming.Client, incoming.RemoteHandshake, incoming.RemoteEndPoint);
+    }
+
     private static async Task<Handshake> HandshakeAsync(
         Stream stream, InfoHash infoHash, byte[] peerId, CancellationToken cancellationToken)
     {

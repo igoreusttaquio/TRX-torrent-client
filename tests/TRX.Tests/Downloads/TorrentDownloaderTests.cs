@@ -7,7 +7,12 @@ namespace TRX.Tests.Downloads;
 
 public class TorrentDownloaderTests
 {
-    private static readonly DownloadOptions Offline = new() { UseTrackers = false, PeerRetryDelay = TimeSpan.FromMilliseconds(200) };
+    private static readonly DownloadOptions Offline = new()
+    {
+        UseTrackers = false,
+        PeerRetryDelay = TimeSpan.FromMilliseconds(200),
+        SeedAfterCompletion = false,
+    };
 
     // 32 KiB por pedaço (2 blocos), 3 arquivos, último pedaço incompleto.
     private static TestTorrent MultiFile() => TestTorrent.Create(32 * 1024,

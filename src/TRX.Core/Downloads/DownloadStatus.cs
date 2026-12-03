@@ -6,6 +6,8 @@ public enum DownloadState
     Downloading,
     Paused,
     Completed,
+    /// <summary>Completo e enviando dados a quem pede.</summary>
+    Seeding,
     Stopped,
     Failed,
 }
@@ -24,7 +26,8 @@ public sealed record DownloadStatus(
     int ConnectedPeers,
     int KnownPeers,
     string? LastTrackerError,
-    double CheckProgress = 0)
+    double CheckProgress = 0,
+    long BytesSent = 0)
 {
     public double Progress => TotalBytes == 0 ? 1 : (double)BytesVerified / TotalBytes;
 }

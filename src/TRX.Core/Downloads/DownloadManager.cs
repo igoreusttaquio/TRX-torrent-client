@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TRX.Core.Peers;
 using TRX.Core.Torrents;
 
 namespace TRX.Core.Downloads;
@@ -14,16 +15,20 @@ public sealed class DownloadManager : IAsyncDisposable
 
     private readonly string _dataDirectory;
     private readonly HttpClient? _httpClient;
+    private readonly PeerListener? _listener;
     private readonly DownloadOptions _options;
     private readonly List<ManagedDownload> _downloads = [];
     private readonly SemaphoreSlim _saveLock = new(1, 1);
     private readonly object _gate = new();
     private HashSet<ManagedDownload> _resumeOnNextStart = [];
 
-    public DownloadManager(string dataDirectory, HttpClient? httpClient, DownloadOptions? options = null)
+    /// <param name="listener">Recebe conexões de outros peers (upload). Sem ele, só conectamos para fora.</param>
+    public DownloadManager(string dataDirectory, HttpClient? httpClient, DownloadOptions? options = null,
+        PeerListener? listener = null)
     {
         _dataDirectory = dataDirectory;
         _httpClient = httpClient;
+        _listener = listener;
         _options = options ?? new DownloadOptions();
         DefaultDownloadDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
@@ -81,9 +86,22 @@ public sealed class DownloadManager : IAsyncDisposable
                 continue; // .torrent apagado ou estragado: some da lista
             }
 
-            var download = Create(torrent, entry.DownloadDirectory, entry.AddedAt, entry.VerifiedBytes, entry.Completed);
-            if (!entry.Paused && !entry.Completed)
-                download.Start();
+            Bitfield? have = null;
+            if (entry.Have is { Length: > 0 } saved)
+            {
+                try
+                {
+                    have = Bitfield.FromBytes(Convert.FromBase64String(saved), torrent.PieceCount);
+                }
+                catch (Exception e) when (e is FormatException or PeerProtocolException)
+                {
+                    // Bitfield estragado: o disco é conferido de novo.
+                }
+            }
+
+            var download = Create(torrent, entry.DownloadDirectory, entry.AddedAt, have, entry.VerifiedBytes, entry.Completed);
+            if (!entry.Paused)
+                download.Start(); // concluídos voltam a semear
         }
     }
 
@@ -103,7 +121,7 @@ public sealed class DownloadManager : IAsyncDisposable
         Directory.CreateDirectory(TorrentsDirectory);
         await File.WriteAllBytesAsync(TorrentPath(torrent.InfoHash), bytes, cancellationToken).ConfigureAwait(false);
 
-        var download = Create(torrent, downloadDirectory ?? DefaultDownloadDirectory, DateTimeOffset.UtcNow, 0, false);
+        var download = Create(torrent, downloadDirectory ?? DefaultDownloadDirectory, DateTimeOffset.UtcNow, null, 0, false);
         if (start)
             download.Start();
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -157,14 +175,16 @@ public sealed class DownloadManager : IAsyncDisposable
             Downloads = Downloads.Select(d =>
             {
                 var status = d.GetStatus();
+                var have = d.GetHave();
                 return new SavedDownload
                 {
                     InfoHash = d.Torrent.InfoHash.ToHex(),
                     DownloadDirectory = d.DownloadDirectory,
                     AddedAt = d.AddedAt,
-                    Paused = !d.IsRunning && !resume.Contains(d) && !d.IsCompleted,
+                    Paused = !d.IsRunning && !resume.Contains(d),
                     Completed = d.IsCompleted,
                     VerifiedBytes = status.BytesVerified,
+                    Have = have is null ? null : Convert.ToBase64String(have.ToBytes()),
                 };
             }).ToList(),
         };
@@ -186,9 +206,10 @@ public sealed class DownloadManager : IAsyncDisposable
     }
 
     private ManagedDownload Create(TorrentMetainfo torrent, string directory, DateTimeOffset addedAt,
-        long verifiedBytes, bool completed)
+        Bitfield? have, long verifiedBytes, bool completed)
     {
-        var download = new ManagedDownload(torrent, directory, addedAt, _options, _httpClient, verifiedBytes, completed);
+        var download = new ManagedDownload(
+            torrent, directory, addedAt, _options, _httpClient, _listener, have, verifiedBytes, completed);
         download.StateChanged += (_, _) => _ = SaveQuietlyAsync();
         lock (_gate)
             _downloads.Add(download);
@@ -234,5 +255,8 @@ public sealed class DownloadManager : IAsyncDisposable
         public bool Paused { get; set; }
         public bool Completed { get; set; }
         public long VerifiedBytes { get; set; }
+
+        /// <summary>Bitfield em base64: retomar sem conferir o disco inteiro.</summary>
+        public string? Have { get; set; }
     }
 }

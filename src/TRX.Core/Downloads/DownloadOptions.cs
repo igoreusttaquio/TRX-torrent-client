@@ -23,8 +23,28 @@ public sealed record DownloadOptions
     /// <summary>Espera antes de tentar de novo um peer que caiu.</summary>
     public TimeSpan PeerRetryDelay { get; init; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Porta anunciada ao tracker. Ainda não aceitamos conexões (isso entra com o upload).</summary>
+    /// <summary>
+    /// Porta anunciada ao tracker quando não há <c>PeerListener</c>. Com listener, vale a porta dele.
+    /// </summary>
     public int Port { get; init; } = 6881;
+
+    /// <summary>Quantos peers recebem dados ao mesmo tempo (um deles é o otimista, que roda).</summary>
+    public int UploadSlots { get; init; } = 4;
+
+    /// <summary>Depois de completo, continua enviando dados até ser pausado.</summary>
+    public bool SeedAfterCompletion { get; init; } = true;
+
+    /// <summary>Pedidos de upload na fila de um peer; acima disso os novos são ignorados.</summary>
+    public int MaxQueuedUploads { get; init; } = 256;
+
+    /// <summary>Sem enviar nada nesse tempo, manda um keep-alive para o peer não desconectar.</summary>
+    public TimeSpan KeepAliveInterval { get; init; } = TimeSpan.FromSeconds(90);
+
+    /// <summary>De quanto em quanto tempo revê quem recebe dados.</summary>
+    public TimeSpan ChokeInterval { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>De quanto em quanto tempo troca o peer otimista (que recebe sem ter dado nada).</summary>
+    public TimeSpan OptimisticInterval { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Desligado nos testes, que entregam os peers direto.</summary>
     public bool UseTrackers { get; init; } = true;

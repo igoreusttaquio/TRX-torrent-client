@@ -42,7 +42,7 @@ public class DownloadManagerTests
         download.AddPeers([seeder.EndPoint]);
         await WaitAsync(() => download.IsCompleted);
 
-        Assert.Equal(DownloadState.Completed, download.GetStatus().State);
+        Assert.Equal(DownloadState.Seeding, download.GetStatus().State); // segue semeando
         Assert.Equal(torrent.Content, await File.ReadAllBytesAsync(Path.Combine(f.Downloads, "filme.mkv")));
     }
 
@@ -128,7 +128,7 @@ public class DownloadManagerTests
     }
 
     [Fact]
-    public async Task Concluido_continua_concluido_ao_reabrir_sem_reconferir()
+    public async Task Concluido_volta_a_semear_ao_reabrir_sem_reconferir_o_disco()
     {
         using var f = new Fixture();
         var torrent = Torrent();
@@ -139,15 +139,44 @@ public class DownloadManagerTests
             var download = await manager.AddAsync(torrent.SaveTo(f.Root.Path));
             download.AddPeers([seeder.EndPoint]);
             await WaitAsync(() => download.IsCompleted);
-            await manager.SaveAsync();
+        }
+
+        // Estraga um byte: se o disco fosse conferido, o pedaço 0 deixaria de contar.
+        var file = Path.Combine(f.Downloads, "filme.mkv");
+        var bytes = await File.ReadAllBytesAsync(file);
+        bytes[10] ^= 0xFF;
+        await File.WriteAllBytesAsync(file, bytes);
+
+        await using var reopened = f.CreateManager();
+        await reopened.LoadAsync();
+        var again = Assert.Single(reopened.Downloads);
+        await WaitAsync(() => again.GetStatus().State == DownloadState.Seeding);
+        Assert.True(again.IsCompleted);
+        Assert.Equal(1.0, again.GetStatus().Progress);
+    }
+
+    [Fact]
+    public async Task Retoma_pelo_bitfield_salvo()
+    {
+        using var f = new Fixture();
+        var torrent = Torrent();
+        await using var seeder = new TestSeeder(torrent, delay: TimeSpan.FromMilliseconds(30));
+
+        long verified;
+        await using (var manager = f.CreateManager())
+        {
+            var download = await manager.AddAsync(torrent.SaveTo(f.Root.Path));
+            download.AddPeers([seeder.EndPoint]);
+            await WaitAsync(() => download.GetStatus().PiecesHave >= 2);
+            await manager.PauseAsync(download);
+            verified = download.GetStatus().BytesVerified;
         }
 
         await using var reopened = f.CreateManager();
         await reopened.LoadAsync();
         var again = Assert.Single(reopened.Downloads);
-        Assert.True(again.IsCompleted);
-        Assert.False(again.IsRunning);
-        Assert.Equal(1.0, again.GetStatus().Progress);
+        Assert.Equal(verified, again.GetStatus().BytesVerified);
+        Assert.Equal(verified, Convert.ToInt64(again.GetHave()!.CountSet) * 32 * 1024);
     }
 
     [Fact]

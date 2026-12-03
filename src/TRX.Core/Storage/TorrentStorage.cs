@@ -14,6 +14,7 @@ public sealed class TorrentStorage : IDisposable
     private readonly TorrentMetainfo _torrent;
     private readonly string[] _paths;
     private readonly SafeFileHandle?[] _handles;
+    private readonly bool[] _writable;
     private readonly object _handleLock = new();
 
     public TorrentStorage(TorrentMetainfo torrent, string downloadDirectory)
@@ -22,6 +23,7 @@ public sealed class TorrentStorage : IDisposable
         DownloadDirectory = Path.GetFullPath(downloadDirectory);
         _paths = torrent.Files.Select(f => ResolvePath(DownloadDirectory, f)).ToArray();
         _handles = new SafeFileHandle?[_paths.Length];
+        _writable = new bool[_paths.Length];
     }
 
     public string DownloadDirectory { get; }
@@ -70,6 +72,61 @@ public sealed class TorrentStorage : IDisposable
         return buffer;
     }
 
+    /// <summary>Lê um trecho de um pedaço que já está no disco (para enviar a outro peer).</summary>
+    public async Task ReadBlockAsync(int pieceIndex, int begin, Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        var pieceSize = _torrent.GetPieceSize(pieceIndex);
+        if (begin < 0 || begin + (long)buffer.Length > pieceSize)
+            throw new ArgumentOutOfRangeException(nameof(begin), "O trecho passa do fim do pedaço.");
+
+        var blockStart = begin;
+        var blockEnd = begin + buffer.Length;
+        foreach (var (file, fileOffset, dataOffset, length) in Spans(pieceIndex))
+        {
+            var from = Math.Max(blockStart, dataOffset);
+            var to = Math.Min(blockEnd, dataOffset + length);
+            if (from >= to)
+                continue;
+
+            var target = buffer.Slice(from - blockStart, to - from);
+            int read;
+            try
+            {
+                read = await RandomAccess.ReadAsync(GetHandle(file, write: false), target,
+                    fileOffset + (from - dataOffset), cancellationToken).ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException)
+            {
+                // CloseFiles rodou no meio (ao completar): abre de novo e tenta mais uma vez.
+                read = await RandomAccess.ReadAsync(GetHandle(file, write: false), target,
+                    fileOffset + (from - dataOffset), cancellationToken).ConfigureAwait(false);
+            }
+            if (read < target.Length)
+                throw new IOException($"O arquivo '{_paths[file]}' é menor do que deveria.");
+        }
+    }
+
+    /// <summary>
+    /// Confere sem ler os dados se os arquivos no disco são grandes o bastante para
+    /// os pedaços marcados. Usado para confiar num bitfield salvo e pular a conferência.
+    /// </summary>
+    public bool FilesCover(Bitfield have)
+    {
+        var sizes = new long?[_paths.Length];
+        for (var piece = 0; piece < have.Length; piece++)
+        {
+            if (!have[piece])
+                continue;
+            foreach (var (file, fileOffset, _, length) in Spans(piece))
+            {
+                sizes[file] ??= File.Exists(_paths[file]) ? new FileInfo(_paths[file]).Length : -1;
+                if (sizes[file] < fileOffset + length)
+                    return false;
+            }
+        }
+        return true;
+    }
+
     public bool VerifyPiece(int pieceIndex, ReadOnlySpan<byte> data)
         => data.Length == _torrent.GetPieceSize(pieceIndex)
            && SHA1.HashData(data).AsSpan().SequenceEqual(_torrent.GetPieceHash(pieceIndex));
@@ -110,20 +167,27 @@ public sealed class TorrentStorage : IDisposable
         }
     }
 
+    /// <summary>
+    /// Abre o arquivo sob demanda. Só pede escrita quando precisa: um arquivo aberto
+    /// só para leitura (semeando) não impede outros programas, como um player, de abri-lo.
+    /// </summary>
     private SafeFileHandle GetHandle(int file, bool write)
     {
         lock (_handleLock)
         {
-            if (_handles[file] is { IsClosed: false } handle)
+            if (_handles[file] is { IsClosed: false } handle && (_writable[file] || !write))
                 return handle;
 
-            Directory.CreateDirectory(Path.GetDirectoryName(_paths[file])!);
+            _handles[file]?.Dispose();
+            if (write)
+                Directory.CreateDirectory(Path.GetDirectoryName(_paths[file])!);
             _handles[file] = File.OpenHandle(
                 _paths[file],
                 write ? FileMode.OpenOrCreate : FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.ReadWrite, // o player do streaming lê enquanto gravamos
+                write ? FileAccess.ReadWrite : FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, // o player do streaming lê enquanto gravamos
                 FileOptions.Asynchronous | FileOptions.RandomAccess);
+            _writable[file] = write;
             return _handles[file]!;
         }
     }
@@ -168,6 +232,7 @@ public sealed class TorrentStorage : IDisposable
             {
                 _handles[i]?.Dispose();
                 _handles[i] = null;
+                _writable[i] = false;
             }
         }
     }

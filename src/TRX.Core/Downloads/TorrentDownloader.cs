@@ -7,16 +7,17 @@ using TRX.Core.Trackers;
 namespace TRX.Core.Downloads;
 
 /// <summary>
-/// Baixa um torrent: pede peers aos trackers, conecta, pede blocos, confere o
-/// SHA-1 de cada pedaço e grava no disco. Por enquanto só baixa; o upload entra na fase 4.
+/// Baixa e semeia um torrent: pede peers aos trackers, conecta e aceita conexões,
+/// pede blocos, confere o SHA-1 de cada pedaço, grava no disco e envia blocos a quem pede.
 /// </summary>
-public sealed class TorrentDownloader : IAsyncDisposable
+public sealed partial class TorrentDownloader : IAsyncDisposable
 {
-    private static readonly TimeSpan ConnectLoopInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan LoopInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly TorrentMetainfo _torrent;
     private readonly DownloadOptions _options;
     private readonly HttpTrackerClient? _tracker;
+    private readonly PeerListener? _listener;
     private readonly TorrentStorage _storage;
     private readonly byte[] _peerId = PeerId.Generate();
     private readonly object _gate = new();
@@ -29,14 +30,21 @@ public sealed class TorrentDownloader : IAsyncDisposable
     private PiecePicker? _picker;
     private DownloadState _state = DownloadState.Checking;
     private long _bytesReceived;
+    private long _bytesSent;
     private int _piecesChecked;
     private string? _lastTrackerError;
+    private bool _completedAnnounced;
+    private DateTimeOffset _nextChoke;
+    private DateTimeOffset _nextOptimistic;
+    private PeerSession? _optimistic;
+    private CancellationToken _runToken;
 
     public TorrentDownloader(TorrentMetainfo torrent, string downloadDirectory, DownloadOptions? options = null,
-        HttpClient? httpClient = null)
+        HttpClient? httpClient = null, PeerListener? listener = null)
     {
         _torrent = torrent;
         _options = options ?? new DownloadOptions();
+        _listener = listener;
         _storage = new TorrentStorage(torrent, downloadDirectory);
         if (_options.UseTrackers)
             _tracker = new HttpTrackerClient(httpClient ?? throw new ArgumentNullException(nameof(httpClient),
@@ -45,6 +53,7 @@ public sealed class TorrentDownloader : IAsyncDisposable
 
     public TorrentMetainfo Torrent => _torrent;
     public string DownloadDirectory => _storage.DownloadDirectory;
+    private int AnnouncedPort => _listener?.Port is > 0 and var port ? port : _options.Port;
 
     /// <summary>Peers conhecidos por outro meio (testes, DHT no futuro).</summary>
     public void AddPeers(IEnumerable<IPEndPoint> peers)
@@ -54,6 +63,13 @@ public sealed class TorrentDownloader : IAsyncDisposable
             foreach (var peer in peers)
                 _candidates.TryAdd(Normalize(peer), DateTimeOffset.MinValue);
         }
+    }
+
+    /// <summary>Cópia dos pedaços que já temos, ou null antes da conferência do disco.</summary>
+    public Bitfield? GetHave()
+    {
+        lock (_gate)
+            return _picker?.Have.Clone();
     }
 
     public DownloadStatus GetStatus()
@@ -77,18 +93,17 @@ public sealed class TorrentDownloader : IAsyncDisposable
                 _sessions.Count(s => s.IsReady),
                 _candidates.Count + _active.Count,
                 _lastTrackerError,
-                (double)Volatile.Read(ref _piecesChecked) / Math.Max(1, _torrent.PieceCount));
+                (double)Volatile.Read(ref _piecesChecked) / Math.Max(1, _torrent.PieceCount),
+                Interlocked.Read(ref _bytesSent));
         }
     }
 
-    /// <summary>IProgress síncrono: o Progress&lt;T&gt; do .NET posta no contexto e chegaria atrasado.</summary>
-    private sealed class Progress(Action<int> report) : IProgress<int>
-    {
-        public void Report(int value) => report(value);
-    }
-
-    /// <summary>Roda até o download terminar ou o token ser cancelado.</summary>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Roda até ser cancelado, ou até completar se <see cref="DownloadOptions.SeedAfterCompletion"/>
+    /// estiver desligado. Com <paramref name="trustedHave"/> (salvo na última vez), pula a
+    /// conferência do disco se os arquivos tiverem o tamanho esperado.
+    /// </summary>
+    public async Task RunAsync(CancellationToken cancellationToken, Bitfield? trustedHave = null)
     {
         using var runCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = runCts.Token;
@@ -96,28 +111,47 @@ public sealed class TorrentDownloader : IAsyncDisposable
         try
         {
             _storage.CreateFiles();
-            var checkProgress = new Progress(count => Volatile.Write(ref _piecesChecked, count));
-            var have = await _storage.CheckExistingAsync(checkProgress, token).ConfigureAwait(false);
+            Bitfield have;
+            if (trustedHave is not null && trustedHave.Length == _torrent.PieceCount && _storage.FilesCover(trustedHave))
+            {
+                have = trustedHave.Clone();
+                Volatile.Write(ref _piecesChecked, _torrent.PieceCount);
+            }
+            else
+            {
+                var checkProgress = new Progress(count => Volatile.Write(ref _piecesChecked, count));
+                have = await _storage.CheckExistingAsync(checkProgress, token).ConfigureAwait(false);
+            }
+
             lock (_gate)
             {
                 _picker = new PiecePicker(_torrent, have);
                 _state = have.AllSet ? DownloadState.Completed : DownloadState.Downloading;
+                _completedAnnounced = have.AllSet; // já estava completo: o tracker não precisa do evento
             }
             if (have.AllSet)
-                return;
+            {
+                _completed.TrySetResult();
+                if (!_options.SeedAfterCompletion)
+                    return;
+            }
 
+            _runToken = token;
+            _listener?.Register(_torrent.InfoHash, OnIncomingAsync);
             if (_tracker is not null)
                 background.Add(TrackerLoopAsync(token));
-            background.Add(ConnectLoopAsync(token));
+            background.Add(PeerLoopAsync(token));
 
             await _completed.Task.WaitAsync(token).ConfigureAwait(false);
             lock (_gate)
-                _state = DownloadState.Completed;
+                _state = _options.SeedAfterCompletion ? DownloadState.Seeding : DownloadState.Completed;
+            if (_options.SeedAfterCompletion)
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             lock (_gate)
-                _state = DownloadState.Stopped;
+                _state = _picker?.IsComplete == true ? DownloadState.Completed : DownloadState.Stopped;
             throw;
         }
         catch
@@ -128,6 +162,7 @@ public sealed class TorrentDownloader : IAsyncDisposable
         }
         finally
         {
+            _listener?.Unregister(_torrent.InfoHash);
             await runCts.CancelAsync().ConfigureAwait(false);
             PeerSession[] sessions;
             lock (_gate)
@@ -154,13 +189,32 @@ public sealed class TorrentDownloader : IAsyncDisposable
 
         var trackerEvent = TrackerEvent.Started;
         var attempt = 0;
+        var nextAnnounce = DateTimeOffset.MinValue;
         while (!token.IsCancellationRequested)
         {
+            // Ao completar, avisa o tracker na hora, sem esperar o intervalo.
+            bool completedNow;
+            lock (_gate)
+                completedNow = _picker!.IsComplete && !_completedAnnounced;
+            if (completedNow && trackerEvent == TrackerEvent.None)
+            {
+                trackerEvent = TrackerEvent.Completed;
+                nextAnnounce = DateTimeOffset.MinValue;
+            }
+
+            if (DateTimeOffset.UtcNow < nextAnnounce)
+            {
+                await Task.Delay(LoopInterval * 2, token).ConfigureAwait(false);
+                continue;
+            }
+
             var url = urls[attempt++ % urls.Count];
-            TimeSpan wait;
             try
             {
                 var response = await _tracker!.AnnounceAsync(url, CreateRequest(trackerEvent), token).ConfigureAwait(false);
+                if (trackerEvent == TrackerEvent.Completed)
+                    lock (_gate)
+                        _completedAnnounced = true;
                 trackerEvent = TrackerEvent.None;
                 AddPeers(response.Peers);
                 lock (_gate)
@@ -169,7 +223,7 @@ public sealed class TorrentDownloader : IAsyncDisposable
                 // Com poucos peers, pergunta de novo mais cedo (respeitando o mínimo do tracker)
                 // e passa para o próximo tracker da lista. Senão fica no que funcionou.
                 var few = GetStatus().KnownPeers < 5;
-                wait = few ? response.MinInterval ?? TimeSpan.FromMinutes(1) : response.Interval;
+                nextAnnounce = DateTimeOffset.UtcNow + (few ? response.MinInterval ?? TimeSpan.FromMinutes(1) : response.Interval);
                 if (!few)
                     attempt--;
             }
@@ -177,9 +231,8 @@ public sealed class TorrentDownloader : IAsyncDisposable
             {
                 lock (_gate)
                     _lastTrackerError = e.Message;
-                wait = TimeSpan.FromSeconds(attempt % urls.Count == 0 ? 30 : 2);
+                nextAnnounce = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(attempt % urls.Count == 0 ? 30 : 2);
             }
-            await Task.Delay(wait, token).ConfigureAwait(false);
         }
     }
 
@@ -187,9 +240,9 @@ public sealed class TorrentDownloader : IAsyncDisposable
     {
         var status = GetStatus();
         return new TrackerAnnounceRequest(
-            _torrent.InfoHash, _peerId, _options.Port,
-            Uploaded: 0,
-            Downloaded: status.BytesVerified,
+            _torrent.InfoHash, _peerId, AnnouncedPort,
+            Uploaded: status.BytesSent,
+            Downloaded: status.BytesReceived,
             Left: status.TotalBytes - status.BytesVerified,
             trackerEvent,
             NumWant: 80);
@@ -197,12 +250,12 @@ public sealed class TorrentDownloader : IAsyncDisposable
 
     private async Task AnnounceFinalAsync()
     {
-        if (_tracker is null || _state is DownloadState.Checking)
+        if (_tracker is null || _picker is null)
             return;
         var url = _torrent.Trackers.SelectMany(t => t).FirstOrDefault(u => u.Scheme is "http" or "https");
         if (url is null)
             return;
-        var trackerEvent = _state == DownloadState.Completed ? TrackerEvent.Completed : TrackerEvent.Stopped;
+        var trackerEvent = _picker.IsComplete && !_completedAnnounced ? TrackerEvent.Completed : TrackerEvent.Stopped;
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -214,26 +267,103 @@ public sealed class TorrentDownloader : IAsyncDisposable
         }
     }
 
-    private async Task ConnectLoopAsync(CancellationToken token)
+    /// <summary>Abre conexões com candidatos e revê quem recebe dados.</summary>
+    private async Task PeerLoopAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
             lock (_gate)
             {
+                // Completo, só vale conectar para semear; candidatos que forem seeds são descartados no bitfield.
                 var now = DateTimeOffset.UtcNow;
-                var free = _options.MaxPeers - _active.Count;
+                var free = _options.MaxPeers - _sessions.Count;
                 var ready = _candidates.Where(c => c.Value <= now).Select(c => c.Key).Take(Math.Max(0, free)).ToList();
                 foreach (var endPoint in ready)
                 {
                     _candidates.Remove(endPoint);
                     _active.Add(endPoint);
-                    var session = new PeerSession(this, endPoint);
-                    _sessions.Add(session);
-                    session.Start(token);
+                    StartSession(new PeerSession(this, endPoint, incoming: null), token);
                 }
             }
-            await Task.Delay(ConnectLoopInterval, token).ConfigureAwait(false);
+            UpdateChoking();
+            await Task.Delay(LoopInterval, token).ConfigureAwait(false);
         }
+    }
+
+    private Task OnIncomingAsync(IncomingPeer incoming)
+    {
+        lock (_gate)
+        {
+            if (_picker is null || _sessions.Count >= _options.MaxPeers
+                || _sessions.Any(s => s.RemotePeerId?.AsSpan().SequenceEqual(incoming.RemoteHandshake.PeerId) == true))
+            {
+                incoming.Client.Dispose();
+                return Task.CompletedTask;
+            }
+            StartSession(new PeerSession(this, incoming.RemoteEndPoint, incoming), _runToken);
+        }
+        return Task.CompletedTask;
+    }
+
+    private void StartSession(PeerSession session, CancellationToken token)
+    {
+        _sessions.Add(session);
+        session.Start(token);
+    }
+
+    /// <summary>
+    /// Escolhe quem recebe dados (BEP 3, "choking"): os que mais nos deram (ou, semeando,
+    /// os que mais recebem) ficam com as vagas, e uma vaga roda entre os outros (otimista).
+    /// Vagas livres são preenchidas na hora, para quem pede não esperar a próxima revisão.
+    /// </summary>
+    private void UpdateChoking()
+    {
+        List<(PeerSession Session, bool Unchoke)> changes = [];
+        lock (_gate)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var interested = _sessions.Where(s => s.IsReady && s.PeerInterested).ToList();
+            var unchoked = _sessions.Where(s => s.IsReady && !s.AmChoking).ToList();
+
+            if (now >= _nextChoke)
+            {
+                _nextChoke = now + _options.ChokeInterval;
+                var seeding = _picker?.IsComplete == true;
+                if (now >= _nextOptimistic || _optimistic is null || !interested.Contains(_optimistic))
+                {
+                    _nextOptimistic = now + _options.OptimisticInterval;
+                    var others = interested.Where(s => s != _optimistic).ToList();
+                    _optimistic = others.Count > 0 ? others[Random.Shared.Next(others.Count)] : _optimistic;
+                }
+
+                var regular = interested
+                    .Where(s => s != _optimistic)
+                    .OrderByDescending(s => seeding ? s.TakeSentSinceReview() : s.TakeReceivedSinceReview())
+                    .Take(Math.Max(0, _options.UploadSlots - 1))
+                    .ToHashSet();
+                if (_optimistic is not null && interested.Contains(_optimistic))
+                    regular.Add(_optimistic);
+
+                foreach (var session in _sessions.Where(s => s.IsReady))
+                {
+                    var shouldUnchoke = regular.Contains(session);
+                    if (shouldUnchoke == session.AmChoking)
+                        changes.Add((session, shouldUnchoke));
+                }
+            }
+            else
+            {
+                var free = _options.UploadSlots - unchoked.Count(s => s.PeerInterested);
+                foreach (var session in interested.Where(s => s.AmChoking).Take(Math.Max(0, free)))
+                    changes.Add((session, true));
+            }
+
+            foreach (var (session, unchoke) in changes)
+                session.AmChoking = !unchoke; // marca já, para a próxima volta não repetir
+        }
+
+        foreach (var (session, unchoke) in changes)
+            session.SendChokeState(unchoke);
     }
 
     private void OnSessionEnded(PeerSession session, bool retry)
@@ -242,7 +372,9 @@ public sealed class TorrentDownloader : IAsyncDisposable
         {
             _sessions.Remove(session);
             _active.Remove(session.EndPoint);
-            if (retry)
+            if (session == _optimistic)
+                _optimistic = null;
+            if (retry && !session.IsIncoming)
                 _candidates.TryAdd(session.EndPoint, DateTimeOffset.UtcNow + _options.PeerRetryDelay);
         }
     }
@@ -273,252 +405,41 @@ public sealed class TorrentDownloader : IAsyncDisposable
         }
 
         PeerSession[] sessions;
+        bool complete;
         lock (_gate)
         {
             _picker!.MarkVerified(piece);
             sessions = [.. _sessions];
-            if (_picker.IsComplete)
-                _completed.TrySetResult();
+            complete = _picker.IsComplete;
+        }
+        if (complete)
+        {
+            // Fecha os arquivos abertos para escrita; o upload reabre só para leitura.
+            _storage.CloseFiles();
+            _completed.TrySetResult();
         }
 
         foreach (var session in sessions)
             session.NotifyHave(piece);
+        OnPieceVerified(piece);
         return true;
     }
+
+    /// <summary>Gancho para quem espera pedaços (streaming).</summary>
+    partial void OnPieceVerified(int piece);
 
     private static IPEndPoint Normalize(IPEndPoint endPoint)
         => endPoint.Address.IsIPv4MappedToIPv6 ? new IPEndPoint(endPoint.Address.MapToIPv4(), endPoint.Port) : endPoint;
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _storage.Dispose();
-        await Task.CompletedTask.ConfigureAwait(false);
+        return ValueTask.CompletedTask;
     }
 
-    /// <summary>A conversa com um peer, do handshake até a desconexão.</summary>
-    private sealed class PeerSession(TorrentDownloader owner, IPEndPoint endPoint)
+    /// <summary>IProgress síncrono: o Progress&lt;T&gt; do .NET posta no contexto e chegaria atrasado.</summary>
+    private sealed class Progress(Action<int> report) : IProgress<int>
     {
-        private const int MaxHashFailures = 3;
-
-        private readonly HashSet<BlockRequest> _pending = [];
-        private PeerConnection? _connection;
-        private Bitfield _peerHas = new(owner._torrent.PieceCount);
-        private bool _peerHasRegistered;
-        private bool _choked = true;
-        private bool _interested;
-        private int _hashFailures;
-        private CancellationToken _token;
-
-        public IPEndPoint EndPoint { get; } = endPoint;
-        public Task Completion { get; private set; } = Task.CompletedTask;
-        public bool IsReady => _connection is not null;
-
-        public void Start(CancellationToken token)
-        {
-            _token = token;
-            Completion = Task.Run(RunAsync, CancellationToken.None);
-        }
-
-        public void NotifyHave(int piece)
-        {
-            var connection = _connection;
-            if (connection is null)
-                return;
-            _ = SafeSendAsync(connection, new HaveMessage(piece));
-        }
-
-        private async Task SafeSendAsync(PeerConnection connection, PeerMessage message)
-        {
-            try
-            {
-                await connection.SendAsync(message, _token).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException)
-            {
-            }
-        }
-
-        private async Task RunAsync()
-        {
-            var retry = true;
-            try
-            {
-                await using var connection = await PeerConnection.ConnectAsync(
-                    EndPoint, owner._torrent.InfoHash, owner._peerId, owner._options.ConnectTimeout, _token)
-                    .ConfigureAwait(false);
-                _connection = connection;
-
-                Bitfield have;
-                lock (owner._gate)
-                    have = owner._picker!.Have;
-                if (have.CountSet > 0)
-                    await connection.SendAsync(new BitfieldMessage(have.ToBytes()), _token).ConfigureAwait(false);
-
-                var first = true;
-                while (!_token.IsCancellationRequested)
-                {
-                    var timeout = _pending.Count > 0 ? owner._options.SnubTimeout : owner._options.IdleTimeout;
-                    using var readCts = CancellationTokenSource.CreateLinkedTokenSource(_token);
-                    readCts.CancelAfter(timeout);
-
-                    PeerMessage? message;
-                    try
-                    {
-                        message = await connection.ReceiveAsync(readCts.Token).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (!_token.IsCancellationRequested)
-                    {
-                        break; // peer parado: libera os pedidos para outros
-                    }
-                    if (message is null)
-                        break;
-
-                    await HandleAsync(connection, message, first).ConfigureAwait(false);
-                    first = false;
-                    if (_hashFailures >= MaxHashFailures)
-                    {
-                        retry = false;
-                        break;
-                    }
-                    await FillRequestsAsync(connection).ConfigureAwait(false);
-                }
-            }
-            catch (PeerProtocolException)
-            {
-                retry = false;
-            }
-            catch (Exception e) when (e is IOException or System.Net.Sockets.SocketException
-                                          or OperationCanceledException or ObjectDisposedException)
-            {
-            }
-            finally
-            {
-                _connection = null;
-                lock (owner._gate)
-                {
-                    foreach (var request in _pending)
-                        owner._picker?.Release(request);
-                    _pending.Clear();
-                    if (_peerHasRegistered)
-                        owner._picker?.RemovePeer(_peerHas);
-                }
-                owner.OnSessionEnded(this, retry && !_token.IsCancellationRequested);
-            }
-        }
-
-        private async Task HandleAsync(PeerConnection connection, PeerMessage message, bool first)
-        {
-            switch (message)
-            {
-                case BitfieldMessage bitfield:
-                    if (!first)
-                        throw new PeerProtocolException("Bitfield fora da primeira mensagem.");
-                    _peerHas = Bitfield.FromBytes(bitfield.Bytes, owner._torrent.PieceCount);
-                    lock (owner._gate)
-                    {
-                        owner._picker!.AddPeer(_peerHas);
-                        _peerHasRegistered = true;
-                    }
-                    await UpdateInterestAsync(connection).ConfigureAwait(false);
-                    break;
-
-                case HaveMessage have:
-                    if ((uint)have.PieceIndex >= (uint)owner._torrent.PieceCount)
-                        throw new PeerProtocolException("Have com pedaço inexistente.");
-                    if (!_peerHas[have.PieceIndex])
-                    {
-                        lock (owner._gate)
-                        {
-                            _peerHas[have.PieceIndex] = true;
-                            if (_peerHasRegistered)
-                                owner._picker!.AddHave(have.PieceIndex);
-                            else
-                            {
-                                owner._picker!.AddPeer(_peerHas);
-                                _peerHasRegistered = true;
-                            }
-                        }
-                    }
-                    await UpdateInterestAsync(connection).ConfigureAwait(false);
-                    break;
-
-                case ChokeMessage:
-                    _choked = true;
-                    lock (owner._gate)
-                    {
-                        foreach (var request in _pending)
-                            owner._picker!.Release(request);
-                    }
-                    _pending.Clear();
-                    break;
-
-                case UnchokeMessage:
-                    _choked = false;
-                    break;
-
-                case PieceMessage piece:
-                    await HandlePieceAsync(piece).ConfigureAwait(false);
-                    break;
-
-                // Request, Interested e afins: o upload entra na fase 4.
-            }
-        }
-
-        private async Task HandlePieceAsync(PieceMessage piece)
-        {
-            var request = new BlockRequest(piece.PieceIndex, piece.Begin, piece.Block.Length);
-            BlockResult result;
-            lock (owner._gate)
-            {
-                if (!_pending.Remove(request))
-                    return; // bloco que não pedimos (ou cancelado)
-                owner._picker!.Release(request);
-                result = owner._picker.ReceiveBlock(piece.PieceIndex, piece.Begin, piece.Block.Span);
-            }
-
-            if (result == BlockResult.Ignored)
-                return;
-            Interlocked.Add(ref owner._bytesReceived, piece.Block.Length);
-
-            if (result == BlockResult.PieceComplete
-                && !await owner.CompletePieceAsync(piece.PieceIndex, _token).ConfigureAwait(false))
-                _hashFailures++;
-        }
-
-        private async Task UpdateInterestAsync(PeerConnection connection)
-        {
-            bool interesting;
-            lock (owner._gate)
-                interesting = owner._picker!.IsInteresting(_peerHas);
-            if (interesting == _interested)
-                return;
-            _interested = interesting;
-            await connection.SendAsync(interesting ? PeerMessage.Interested : PeerMessage.NotInterested, _token)
-                .ConfigureAwait(false);
-        }
-
-        private async Task FillRequestsAsync(PeerConnection connection)
-        {
-            if (_choked || !_interested)
-                return;
-
-            var toSend = new List<BlockRequest>();
-            lock (owner._gate)
-            {
-                while (_pending.Count < owner._options.MaxPendingRequests
-                       && owner._picker!.Pick(_peerHas, _pending) is { } block)
-                {
-                    _pending.Add(block);
-                    toSend.Add(block);
-                }
-            }
-
-            foreach (var block in toSend)
-                await connection.SendAsync(new RequestMessage(block.Piece, block.Begin, block.Length), _token)
-                    .ConfigureAwait(false);
-
-            if (toSend.Count == 0 && _pending.Count == 0)
-                await UpdateInterestAsync(connection).ConfigureAwait(false);
-        }
+        public void Report(int value) => report(value);
     }
 }

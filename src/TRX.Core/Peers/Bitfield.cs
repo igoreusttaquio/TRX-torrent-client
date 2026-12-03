@@ -31,6 +31,14 @@ public sealed class Bitfield
         }
     }
 
+    public Bitfield Clone()
+    {
+        var copy = new Bitfield(Length);
+        Array.Copy(_bits, copy._bits, Length);
+        copy.CountSet = CountSet;
+        return copy;
+    }
+
     public void SetAll()
     {
         Array.Fill(_bits, true);
