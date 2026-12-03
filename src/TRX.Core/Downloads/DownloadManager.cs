@@ -99,7 +99,8 @@ public sealed class DownloadManager : IAsyncDisposable
                 }
             }
 
-            var download = Create(torrent, entry.DownloadDirectory, entry.AddedAt, have, entry.VerifiedBytes, entry.Completed);
+            var download = Create(torrent, entry.DownloadDirectory, entry.AddedAt, have, entry.VerifiedBytes, entry.Completed,
+                entry.Uploaded, entry.Downloaded);
             if (!entry.Paused)
                 download.Start(); // concluídos voltam a semear
         }
@@ -184,6 +185,8 @@ public sealed class DownloadManager : IAsyncDisposable
                     Paused = !d.IsRunning && !resume.Contains(d),
                     Completed = d.IsCompleted,
                     VerifiedBytes = status.BytesVerified,
+                    Uploaded = d.TotalUploaded,
+                    Downloaded = d.TotalDownloaded,
                     Have = have is null ? null : Convert.ToBase64String(have.ToBytes()),
                 };
             }).ToList(),
@@ -206,10 +209,11 @@ public sealed class DownloadManager : IAsyncDisposable
     }
 
     private ManagedDownload Create(TorrentMetainfo torrent, string directory, DateTimeOffset addedAt,
-        Bitfield? have, long verifiedBytes, bool completed)
+        Bitfield? have, long verifiedBytes, bool completed, long uploaded = 0, long downloaded = 0)
     {
         var download = new ManagedDownload(
-            torrent, directory, addedAt, _options, _httpClient, _listener, have, verifiedBytes, completed);
+            torrent, directory, addedAt, _options, _httpClient, _listener, have, verifiedBytes, completed,
+            uploaded, downloaded);
         download.StateChanged += (_, _) => _ = SaveQuietlyAsync();
         lock (_gate)
             _downloads.Add(download);
@@ -255,6 +259,8 @@ public sealed class DownloadManager : IAsyncDisposable
         public bool Paused { get; set; }
         public bool Completed { get; set; }
         public long VerifiedBytes { get; set; }
+        public long Uploaded { get; set; }
+        public long Downloaded { get; set; }
 
         /// <summary>Bitfield em base64: retomar sem conferir o disco inteiro.</summary>
         public string? Have { get; set; }

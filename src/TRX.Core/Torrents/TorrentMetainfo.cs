@@ -48,6 +48,17 @@ public sealed class TorrentMetainfo
     /// </summary>
     public IReadOnlyList<IReadOnlyList<Uri>> Trackers { get; }
 
+    /// <summary>Link magnet (BEP 9) com o nome, o tamanho e os trackers, para compartilhar.</summary>
+    public string ToMagnetLink()
+    {
+        var builder = new System.Text.StringBuilder("magnet:?xt=urn:btih:").Append(InfoHash.ToHex());
+        builder.Append("&dn=").Append(Uri.EscapeDataString(Name));
+        builder.Append("&xl=").Append(TotalLength);
+        foreach (var tracker in Trackers.SelectMany(t => t).Distinct())
+            builder.Append("&tr=").Append(Uri.EscapeDataString(tracker.ToString()));
+        return builder.ToString();
+    }
+
     public string? Comment { get; }
     public string? CreatedBy { get; }
     public DateTimeOffset? CreationDate { get; }

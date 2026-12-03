@@ -23,6 +23,8 @@ public sealed partial class TorrentDownloader
         private int _hashFailures;
         private long _receivedSinceReview;
         private long _sentSinceReview;
+        private long _receivedTotal;
+        private long _sentTotal;
         private long _lastSendTicks = Stopwatch.GetTimestamp();
         private CancellationToken _token;
 
@@ -37,6 +39,26 @@ public sealed partial class TorrentDownloader
 
         /// <summary>Não estamos enviando dados a ele. Alterado só sob o lock do dono.</summary>
         public bool AmChoking { get; set; } = true;
+
+        /// <summary>O peer tem o torrent inteiro.</summary>
+        public bool IsSeed => _peerHas.AllSet;
+
+        /// <summary>Foto para a interface, ou null antes do handshake.</summary>
+        public PeerInfo? Snapshot()
+        {
+            if (_connection is not { } connection)
+                return null;
+            return new PeerInfo(
+                EndPoint,
+                PeerClient.Describe(connection.RemoteHandshake.PeerId),
+                IsIncoming,
+                (double)_peerHas.CountSet / Math.Max(1, _peerHas.Length),
+                Interlocked.Read(ref _receivedTotal),
+                Interlocked.Read(ref _sentTotal),
+                _choked,
+                AmChoking,
+                PeerInterested);
+        }
 
         public long TakeReceivedSinceReview() => Interlocked.Exchange(ref _receivedSinceReview, 0);
         public long TakeSentSinceReview() => Interlocked.Exchange(ref _sentSinceReview, 0);
@@ -304,6 +326,7 @@ public sealed partial class TorrentDownloader
                 await SendAsync(connection, new PieceMessage(request.PieceIndex, request.Begin, block)).ConfigureAwait(false);
                 Interlocked.Add(ref owner._bytesSent, block.Length);
                 Interlocked.Add(ref _sentSinceReview, block.Length);
+                Interlocked.Add(ref _sentTotal, block.Length);
             }
         }
 
@@ -323,6 +346,7 @@ public sealed partial class TorrentDownloader
                 return;
             Interlocked.Add(ref owner._bytesReceived, piece.Block.Length);
             Interlocked.Add(ref _receivedSinceReview, piece.Block.Length);
+            Interlocked.Add(ref _receivedTotal, piece.Block.Length);
 
             if (result == BlockResult.PieceComplete
                 && !await owner.CompletePieceAsync(piece.PieceIndex, _token).ConfigureAwait(false))

@@ -45,6 +45,30 @@ public sealed class PiecePicker
     }
 
     public Bitfield Have => _have;
+
+    /// <summary>Cópia de quantos peers conectados têm cada pedaço.</summary>
+    public int[] GetAvailability() => (int[])_availability.Clone();
+
+    /// <summary>O estado de cada pedaço, para o mapa da interface.</summary>
+    public PieceState[] GetPieceStates()
+    {
+        var states = new PieceState[_have.Length];
+        for (var i = 0; i < states.Length; i++)
+            states[i] = _have[i] ? PieceState.Have : PieceState.Missing;
+        if (_priorityStart >= 0)
+        {
+            var end = Math.Min(states.Length, _priorityStart + _priorityCount);
+            for (var i = _priorityStart; i < end; i++)
+                if (states[i] == PieceState.Missing)
+                    states[i] = PieceState.Window;
+        }
+        foreach (var piece in _active.Keys)
+            if (states[piece] != PieceState.Have)
+                states[piece] = PieceState.Downloading;
+        if (_priorityStart >= 0 && _priorityStart < states.Length)
+            states[_priorityStart] = PieceState.Player;
+        return states;
+    }
     public bool IsComplete => _have.AllSet;
     public int ActivePieces => _active.Count;
 

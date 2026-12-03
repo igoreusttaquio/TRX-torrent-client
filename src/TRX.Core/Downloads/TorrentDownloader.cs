@@ -38,6 +38,9 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
     private DateTimeOffset _nextOptimistic;
     private PeerSession? _optimistic;
     private CancellationToken _runToken;
+    private long _wastedBytes;
+    private DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
+    private readonly Dictionary<string, TrackerInfo> _trackers = [];
 
     public TorrentDownloader(TorrentMetainfo torrent, string downloadDirectory, DownloadOptions? options = null,
         HttpClient? httpClient = null, PeerListener? listener = null)
@@ -46,6 +49,13 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         _options = options ?? new DownloadOptions();
         _listener = listener;
         _storage = new TorrentStorage(torrent, downloadDirectory);
+        foreach (var url in torrent.Trackers.SelectMany(tier => tier).Distinct())
+        {
+            var supported = url.Scheme is "http" or "https";
+            _trackers.TryAdd(url.ToString(), new TrackerInfo(url.ToString(),
+                !_options.UseTrackers ? TrackerState.Stopped : supported ? TrackerState.Waiting : TrackerState.Unsupported,
+                supported ? null : "UDP ainda não é suportado", null, null, 0, null));
+        }
         if (_options.UseTrackers)
             _tracker = new HttpTrackerClient(httpClient ?? throw new ArgumentNullException(nameof(httpClient),
                 "Com trackers ligados é preciso um HttpClient."));
@@ -96,6 +106,42 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 (double)Volatile.Read(ref _piecesChecked) / Math.Max(1, _torrent.PieceCount),
                 Interlocked.Read(ref _bytesSent));
         }
+    }
+
+    /// <summary>Peers, trackers, mapa de pedaços e disponibilidade, para o painel de detalhes.</summary>
+    public TorrentDetails GetDetails()
+    {
+        lock (_gate)
+        {
+            var peers = _sessions.Select(s => s.Snapshot()).OfType<PeerInfo>().ToList();
+            PieceState[] pieces;
+            int[] availability;
+            if (_picker is null)
+            {
+                pieces = new PieceState[_torrent.PieceCount];
+                availability = [];
+            }
+            else
+            {
+                pieces = _picker.GetPieceStates();
+                availability = _picker.GetAvailability();
+            }
+            return new TorrentDetails(
+                peers,
+                [.. _trackers.Values],
+                pieces,
+                availability,
+                _sessions.Count(s => s.IsReady && s.IsSeed),
+                Interlocked.Read(ref _wastedBytes),
+                DateTimeOffset.UtcNow - _startedAt);
+        }
+    }
+
+    private void SetTracker(Uri url, Func<TrackerInfo, TrackerInfo> update)
+    {
+        lock (_gate)
+            if (_trackers.TryGetValue(url.ToString(), out var info))
+                _trackers[url.ToString()] = update(info);
     }
 
     /// <summary>
@@ -214,6 +260,14 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
             try
             {
                 var response = await _tracker!.AnnounceAsync(url, CreateRequest(trackerEvent), token).ConfigureAwait(false);
+                SetTracker(url, t => t with
+                {
+                    State = TrackerState.Working,
+                    Message = response.WarningMessage,
+                    Seeders = response.Seeders,
+                    Leechers = response.Leechers,
+                    PeersReceived = response.Peers.Count,
+                });
                 if (trackerEvent == TrackerEvent.Completed)
                     lock (_gate)
                         _completedAnnounced = true;
@@ -226,6 +280,8 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 // e passa para o próximo tracker da lista. Senão fica no que funcionou.
                 var few = GetStatus().KnownPeers < 5;
                 nextAnnounce = DateTimeOffset.UtcNow + (few ? response.MinInterval ?? TimeSpan.FromMinutes(1) : response.Interval);
+                var next = nextAnnounce;
+                SetTracker(url, t => t with { NextAnnounce = next });
                 if (!few)
                     attempt--;
             }
@@ -233,6 +289,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
             {
                 lock (_gate)
                     _lastTrackerError = e.Message;
+                SetTracker(url, t => t with { State = TrackerState.Error, Message = e.Message, NextAnnounce = null });
                 nextAnnounce = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(attempt % urls.Count == 0 ? 30 : 2);
             }
         }
@@ -390,6 +447,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
 
         if (!_storage.VerifyPiece(piece, data.Span))
         {
+            Interlocked.Add(ref _wastedBytes, data.Length);
             lock (_gate)
                 _picker!.MarkFailed(piece);
             return false;

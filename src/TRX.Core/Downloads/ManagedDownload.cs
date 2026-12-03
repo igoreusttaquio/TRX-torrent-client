@@ -23,11 +23,15 @@ public sealed class ManagedDownload
     private Bitfield? _have;
     private bool _completed;
     private (long Offset, long? Limit)? _streamingPosition;
+    private long _uploadedBefore;
+    private long _downloadedBefore;
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
         DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
-        long knownVerifiedBytes, bool completed)
+        long knownVerifiedBytes, bool completed, long uploaded = 0, long downloaded = 0)
     {
+        _uploadedBefore = uploaded;
+        _downloadedBefore = downloaded;
         Torrent = torrent;
         DownloadDirectory = downloadDirectory;
         AddedAt = addedAt;
@@ -88,6 +92,55 @@ public sealed class ManagedDownload
             return status.State == DownloadState.Checking
                 ? status with { BytesVerified = _lastStatus.BytesVerified, PiecesHave = _lastStatus.PiecesHave }
                 : status;
+        }
+    }
+
+    /// <summary>Tudo que já enviamos deste torrent, somando as vezes que ele rodou.</summary>
+    public long TotalUploaded
+    {
+        get
+        {
+            lock (_gate)
+                return _uploadedBefore + (_cts is not null ? _downloader?.GetStatus().BytesSent ?? 0 : 0);
+        }
+    }
+
+    /// <summary>Tudo que já recebemos de peers, somando as vezes que ele rodou.</summary>
+    public long TotalDownloaded
+    {
+        get
+        {
+            lock (_gate)
+                return _downloadedBefore + (_cts is not null ? _downloader?.GetStatus().BytesReceived ?? 0 : 0);
+        }
+    }
+
+    /// <summary>Enviado dividido pelo que o torrent tem (ou pelo recebido, se for maior).</summary>
+    public double Ratio
+    {
+        get
+        {
+            var basis = Math.Max(TotalDownloaded, GetStatus().BytesVerified);
+            return basis == 0 ? 0 : (double)TotalUploaded / basis;
+        }
+    }
+
+    /// <summary>Peers, trackers e mapa de pedaços. Parado, mostra só os pedaços salvos.</summary>
+    public TorrentDetails GetDetails()
+    {
+        lock (_gate)
+        {
+            if (_downloader is not null && _cts is not null)
+                return _downloader.GetDetails();
+
+            var pieces = new PieceState[Torrent.PieceCount];
+            if (_have is not null)
+                for (var i = 0; i < pieces.Length; i++)
+                    pieces[i] = _have[i] ? PieceState.Have : PieceState.Missing;
+            var trackers = Torrent.Trackers.SelectMany(t => t).Distinct()
+                .Select(u => new TrackerInfo(u.ToString(), TrackerState.Stopped, null, null, null, 0, null))
+                .ToList();
+            return new TorrentDetails([], trackers, pieces, [], 0, 0, TimeSpan.Zero);
         }
     }
 
@@ -239,6 +292,8 @@ public sealed class ManagedDownload
             var status = downloader.GetStatus();
             lock (_gate)
             {
+                _uploadedBefore += status.BytesSent;
+                _downloadedBefore += status.BytesReceived;
                 _have = downloader.GetHave() ?? _have;
                 _completed = _have?.AllSet == true;
                 _lastStatus = status with
