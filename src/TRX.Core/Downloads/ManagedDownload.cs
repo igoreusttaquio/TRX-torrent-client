@@ -22,6 +22,7 @@ public sealed class ManagedDownload
     private DownloadStatus _lastStatus;
     private Bitfield? _have;
     private bool _completed;
+    private long? _streamingPosition;
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
         DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
@@ -119,6 +120,8 @@ public sealed class ManagedDownload
             _cts = new CancellationTokenSource();
             _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener);
             _downloader.AddPeers(_extraPeers);
+            if (_streamingPosition is { } position)
+                _downloader.SetStreamingPosition(position);
             var downloader = _downloader;
             var token = _cts.Token;
             var have = _have?.Clone();
@@ -147,6 +150,75 @@ public sealed class ManagedDownload
     {
         lock (_gate)
             return _run;
+    }
+
+    /// <summary>
+    /// Abre um arquivo do torrent para tocar enquanto baixa. Se o download estiver
+    /// pausado, ele é retomado; a posição de leitura passa a ser a prioridade.
+    /// </summary>
+    public TorrentFileStream OpenFileStream(int fileIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(fileIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fileIndex, Torrent.Files.Count);
+        var stream = new TorrentFileStream(this, Torrent.Files[fileIndex]);
+        Start();
+        return stream;
+    }
+
+    internal void SetStreamingPosition(long torrentOffset)
+    {
+        lock (_gate)
+        {
+            _streamingPosition = torrentOffset;
+            _downloader?.SetStreamingPosition(torrentOffset);
+        }
+    }
+
+    internal void ClearStreaming()
+    {
+        lock (_gate)
+        {
+            _streamingPosition = null;
+            _downloader?.ClearStreaming();
+        }
+    }
+
+    /// <summary>
+    /// Espera o pedaço ficar disponível no disco. Se o download for pausado no meio,
+    /// retoma e continua esperando no downloader novo.
+    /// </summary>
+    internal async Task WaitForPieceAsync(int piece, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            TorrentDownloader? downloader;
+            lock (_gate)
+            {
+                if (_have?[piece] == true && _cts is null)
+                    return; // parado, mas o pedaço já estava no disco
+                downloader = _cts is not null ? _downloader : null;
+            }
+
+            if (downloader is null)
+            {
+                Start();
+                continue;
+            }
+
+            try
+            {
+                await downloader.WaitForPieceAsync(piece, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // O download parou (pausa ou erro). Espera ele terminar de parar e tenta de novo.
+                await WhenStoppedAsync().ConfigureAwait(false);
+                if (Error is { } error)
+                    throw new IOException("O download falhou: " + error);
+            }
+        }
     }
 
     private async Task RunAsync(TorrentDownloader downloader, Bitfield? have, CancellationToken token)

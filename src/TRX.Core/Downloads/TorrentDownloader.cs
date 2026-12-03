@@ -129,6 +129,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 _state = have.AllSet ? DownloadState.Completed : DownloadState.Downloading;
                 _completedAnnounced = have.AllSet; // já estava completo: o tracker não precisa do evento
             }
+            ApplyStreamingPosition();
             if (have.AllSet)
             {
                 _completed.TrySetResult();
@@ -162,6 +163,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         }
         finally
         {
+            CancelPieceWaiters();
             _listener?.Unregister(_torrent.InfoHash);
             await runCts.CancelAsync().ConfigureAwait(false);
             PeerSession[] sessions;

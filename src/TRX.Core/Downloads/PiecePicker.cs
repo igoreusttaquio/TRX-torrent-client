@@ -29,6 +29,11 @@ public sealed class PiecePicker
     private readonly Bitfield _have;
     private readonly int[] _availability;
     private readonly Dictionary<int, PieceProgress> _active = [];
+    private int _priorityStart = -1;
+    private int _priorityCount;
+
+    /// <summary>Quantos pedaços do começo da janela podem ser pedidos em dobro a outro peer.</summary>
+    public const int UrgentPieces = 2;
 
     public PiecePicker(TorrentMetainfo torrent, Bitfield have)
     {
@@ -59,6 +64,18 @@ public sealed class PiecePicker
 
     public void AddHave(int piece) => _availability[piece]++;
 
+    /// <summary>
+    /// Streaming: os pedaços de <paramref name="firstPiece"/> em diante (até <paramref name="count"/>)
+    /// são pedidos em ordem, antes de qualquer outro.
+    /// </summary>
+    public void SetPriorityWindow(int firstPiece, int count)
+    {
+        _priorityStart = Math.Clamp(firstPiece, 0, Math.Max(0, _have.Length - 1));
+        _priorityCount = Math.Max(1, count);
+    }
+
+    public void ClearPriorityWindow() => _priorityStart = -1;
+
     /// <summary>Se o peer tem algum pedaço que ainda falta.</summary>
     public bool IsInteresting(Bitfield peer)
     {
@@ -71,6 +88,10 @@ public sealed class PiecePicker
     /// <summary>Escolhe o próximo bloco para pedir ao peer, ou null se não há nada útil.</summary>
     public BlockRequest? Pick(Bitfield peer, IReadOnlySet<BlockRequest> peerPending)
     {
+        // 0. Streaming: a janela depois da posição do player, em ordem.
+        if (_priorityStart >= 0 && PickInWindow(peer, peerPending) is { } urgent)
+            return urgent;
+
         // 1. Continuar um pedaço já começado.
         foreach (var (index, progress) in _active)
         {
@@ -104,6 +125,38 @@ public sealed class PiecePicker
             foreach (var block in progress.Missing())
                 if (!peerPending.Contains(block))
                     return progress.MarkRequested(block);
+        }
+        return null;
+    }
+
+    private BlockRequest? PickInWindow(Bitfield peer, IReadOnlySet<BlockRequest> peerPending)
+    {
+        var end = Math.Min(_have.Length, _priorityStart + _priorityCount);
+        var missingSeen = 0;
+        for (var i = _priorityStart; i < end; i++)
+        {
+            if (_have[i])
+                continue;
+            missingSeen++;
+            if (!peer[i])
+                continue;
+
+            if (!_active.TryGetValue(i, out var progress))
+            {
+                progress = new PieceProgress(i, (int)_torrent.GetPieceSize(i));
+                _active[i] = progress;
+            }
+            if (progress.NextUnrequested() is { } block)
+                return progress.MarkRequested(block);
+
+            // Tudo já pedido: nos primeiros pedaços que faltam, pede de novo a este peer
+            // (o player está esperando e o outro peer pode ser lento).
+            if (missingSeen <= UrgentPieces)
+            {
+                foreach (var missing in progress.Missing())
+                    if (!peerPending.Contains(missing))
+                        return progress.MarkRequested(missing);
+            }
         }
         return null;
     }
