@@ -1,25 +1,128 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TRX.App.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="600"
         x:Class="TRX.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/trx.ico"
         Title="TRX Torrent"
-        Width="960" Height="600" MinWidth="640" MinHeight="400"
-        Background="{StaticResource TrxInkBrush}">
+        Width="980" Height="640" MinWidth="640" MinHeight="420"
+        DragDrop.AllowDrop="True">
 
-    <Design.DataContext>
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
-        <Image Source="/Assets/trx-logo.png" Width="348" />
-        <TextBlock Text="{Binding Status}"
-                   HorizontalAlignment="Center"
-                   Foreground="{StaticResource TrxSlateBrush}" />
-    </StackPanel>
+        <!-- Topo: marca e ações -->
+        <DockPanel Grid.Row="0" Margin="28,22,28,14" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Image Source="/Assets/trx-simbolo.png" Width="34" Height="34" />
+                <TextBlock Classes="heading" Text="TRX Torrent" FontSize="24" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+                <Button Classes="secondary" Command="{Binding ChangeFolderCommand}"
+                        ToolTip.Tip="{Binding DownloadFolder, StringFormat='Os novos downloads vão para {0}. Clique para trocar.'}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+                        <TextBlock Text="{Binding DownloadFolderName}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="primary" Command="{Binding AddTorrentCommand}" HotKey="Ctrl+O"
+                        AutomationProperties.Name="Adicionar .torrent"
+                        ToolTip.Tip="Adicionar arquivo .torrent (Ctrl+O)">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+                        <TextBlock Text="Adicionar .torrent" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </DockPanel>
 
+        <!-- Aviso de erro -->
+        <Border Grid.Row="1" Margin="28,0,28,12" Padding="16,10" CornerRadius="8"
+                Background="#3A2220" BorderBrush="{StaticResource TrxSparkBrush}" BorderThickness="1"
+                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding DismissMessageCommand}"
+                        Content="✕" Padding="0" ToolTip.Tip="Fechar" />
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <!-- Lista de downloads -->
+        <ScrollViewer Grid.Row="2" Padding="28,0,28,20" IsVisible="{Binding !IsEmpty}">
+            <ItemsControl ItemsSource="{Binding Downloads}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="10" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DownloadItemViewModel">
+                        <Border Classes="card">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           ToolTip.Tip="{Binding Name}" />
+
+                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="12,0,0,0">
+                                    <Button Classes="icon" Command="{Binding PauseCommand}" IsVisible="{Binding IsRunning}"
+                                            ToolTip.Tip="Pausar" AutomationProperties.Name="Pausar">
+                                        <PathIcon Data="{StaticResource IconPause}" />
+                                    </Button>
+                                    <Button Classes="icon" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}"
+                                            ToolTip.Tip="Retomar" AutomationProperties.Name="Retomar">
+                                        <PathIcon Data="{StaticResource IconPlay}" />
+                                    </Button>
+                                    <Button Classes="icon" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Abrir pasta" AutomationProperties.Name="Abrir pasta">
+                                        <PathIcon Data="{StaticResource IconFolder}" />
+                                    </Button>
+                                    <Button Classes="icon" ToolTip.Tip="Remover" AutomationProperties.Name="Remover">
+                                        <PathIcon Data="{StaticResource IconTrash}" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="Remover da lista" Command="{Binding RemoveCommand}" />
+                                                <MenuItem Header="Remover e apagar os arquivos" Command="{Binding RemoveWithFilesCommand}"
+                                                          Foreground="{StaticResource TrxSparkBrush}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="download" Margin="0,10,0,10"
+                                             Classes.paused="{Binding IsPaused}" Classes.failed="{Binding IsFailed}"
+                                             Minimum="0" Maximum="100" Value="{Binding Progress}" />
+
+                                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" ItemSpacing="18">
+                                    <TextBlock Classes="muted" Text="{Binding StatusText}"
+                                               Foreground="{StaticResource TrxCurrentBrush}" IsVisible="{Binding IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding !IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding ProgressText}" />
+                                    <TextBlock Classes="muted" Text="{Binding SizeText}" />
+                                    <TextBlock Classes="muted" Text="{Binding SpeedText}" IsVisible="{Binding IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding PeersText}" IsVisible="{Binding IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding RemainingText}" IsVisible="{Binding IsDownloading}" />
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Lista vazia -->
+        <StackPanel Grid.Row="2" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Spacing="14" Margin="0,0,0,40">
+            <Image Source="/Assets/trx-simbolo.png" Width="72" Height="72" Opacity="0.9" />
+            <TextBlock Classes="heading" Text="Nenhum download ainda" FontSize="20" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center"
+                       Text="Clique em Adicionar .torrent ou arraste um arquivo .torrent para esta janela." />
+        </StackPanel>
+
+        <!-- Rodapé -->
+        <Border Grid.Row="3" Background="{StaticResource TrxNightBrush}" Padding="28,9">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding DownloadFolder}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                <TextBlock Classes="muted" Text="{Binding SummaryText}" />
+            </DockPanel>
+        </Border>
+    </Grid>
 </Window>

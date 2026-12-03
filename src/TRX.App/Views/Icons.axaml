@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Ícones simples em 24x24 -->
+    <StreamGeometry x:Key="IconPause">M6 4h4v16H6z M14 4h4v16h-4z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M7 4l13 8-13 8z</StreamGeometry>
+    <StreamGeometry x:Key="IconFolder">M3 5h7l2 2h9v12H3z</StreamGeometry>
+    <StreamGeometry x:Key="IconTrash">M9 3h6l1 2h4v2H4V5h4z M6 9h12l-1 12H7z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlus">M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z</StreamGeometry>
+</ResourceDictionary>
