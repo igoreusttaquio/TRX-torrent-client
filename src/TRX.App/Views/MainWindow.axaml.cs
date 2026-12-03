@@ -22,6 +22,16 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
         };
+        // Ao abrir a barra do magnet, o cursor já vai para o campo.
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MainViewModel.IsMagnetBarOpen) && vm.IsMagnetBarOpen)
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => MagnetBox.Focus());
+                };
+        };
     }
 
     private static string[] TorrentFiles(DragEventArgs e)

@@ -16,4 +16,7 @@ public interface IWindowService
 
     /// <summary>Copia um texto para a área de transferência.</summary>
     Task CopyAsync(string text);
+
+    /// <summary>O texto da área de transferência, ou null.</summary>
+    Task<string?> PasteAsync();
 }

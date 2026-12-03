@@ -46,6 +46,9 @@ public sealed record DownloadOptions
     /// <summary>De quanto em quanto tempo troca o peer otimista (que recebe sem ter dado nada).</summary>
     public TimeSpan OptimisticInterval { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Limites de velocidade compartilhados por todos os downloads; null é sem limite.</summary>
+    public Bandwidth.TransferLimits? Limits { get; init; }
+
     /// <summary>Desligado nos testes, que entregam os peers direto.</summary>
     public bool UseTrackers { get; init; } = true;
 }

@@ -152,15 +152,17 @@ public sealed class DhtNode : IAsyncDisposable
     {
         var candidates = new List<(NodeId Id, IPEndPoint EndPoint)>(_table.Closest(target, 16).Select(c => (c.Id, c.EndPoint)));
         var queried = new HashSet<IPEndPoint>();
-        var responded = new List<NodeId>();
+        var silent = new HashSet<IPEndPoint>();
         var comparer = Comparer<(NodeId Id, IPEndPoint EndPoint)>.Create((a, b) => NodeId.CompareDistance(a.Id, b.Id, target));
         var total = 0;
 
         while (!token.IsCancellationRequested && total < 300)
         {
             candidates.Sort(comparer);
-            // Para quando os K mais próximos que conhecemos já foram todos consultados.
-            var batch = candidates.Take(RoutingTable.BucketSize * 2).Where(c => !queried.Contains(c.EndPoint)).Take(Alpha).ToList();
+            // Para quando os K mais próximos que responderam já foram todos consultados.
+            // Quem não respondeu sai da janela, senão nós mortos encerram a busca cedo.
+            var batch = candidates.Where(c => !silent.Contains(c.EndPoint)).Take(RoutingTable.BucketSize * 2)
+                .Where(c => !queried.Contains(c.EndPoint)).Take(Alpha).ToList();
             if (batch.Count == 0)
                 break;
 
@@ -175,7 +177,10 @@ public sealed class DhtNode : IAsyncDisposable
             foreach (var (from, response) in answers)
             {
                 if (response is null)
+                {
+                    silent.Add(from);
                     continue;
+                }
                 onResponse?.Invoke(from, response);
                 if (response.Get<BString>("nodes") is { } nodes)
                     foreach (var node in Compact.DecodeNodes(nodes.Span))

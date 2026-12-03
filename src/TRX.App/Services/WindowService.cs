@@ -64,6 +64,9 @@ public sealed class WindowService(TopLevel topLevel) : IWindowService
             await clipboard.SetTextAsync(text);
     }
 
+    public async Task<string?> PasteAsync()
+        => topLevel.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
+
     public async Task OpenFolderAsync(string path)
     {
         var folder = Directory.Exists(path) ? path : Path.GetDirectoryName(path);

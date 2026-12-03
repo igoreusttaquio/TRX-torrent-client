@@ -304,6 +304,9 @@ public sealed partial class TorrentDownloader
 
                 case PieceMessage piece:
                     await HandlePieceAsync(piece).ConfigureAwait(false);
+                    // Com limite, espera antes de ler a próxima mensagem: o TCP segura o peer.
+                    if (owner._options.Limits?.Download is { IsLimited: true } downLimit)
+                        await downLimit.ConsumeAsync(piece.Block.Length, _token).ConfigureAwait(false);
                     break;
             }
             return true;
@@ -368,6 +371,8 @@ public sealed partial class TorrentDownloader
                 if (request is null || AmChoking)
                     continue; // cancelado ou levou choke enquanto esperava
 
+                if (owner._options.Limits?.Upload is { IsLimited: true } upLimit)
+                    await upLimit.ConsumeAsync(request.Length, token).ConfigureAwait(false);
                 var block = new byte[request.Length];
                 await owner._storage.ReadBlockAsync(request.PieceIndex, request.Begin, block, token).ConfigureAwait(false);
                 await SendAsync(connection, new PieceMessage(request.PieceIndex, request.Begin, block)).ConfigureAwait(false);

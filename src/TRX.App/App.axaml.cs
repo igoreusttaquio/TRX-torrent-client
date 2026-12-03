@@ -19,6 +19,7 @@ public partial class App : Application
     private DownloadManager? _manager;
     private HttpClient? _http;
     private PeerListener? _listener;
+    private TRX.Core.Dht.DhtNode? _dht;
     private bool _closing;
 
     /// <summary>
@@ -44,10 +45,13 @@ public partial class App : Application
             // Recebe conexões de outros peers (upload). O Windows pode pedir permissão no firewall.
             _listener = new PeerListener();
             _listener.Start(6881);
-            _manager = new DownloadManager(DataDirectory, _http, listener: _listener);
+            // DHT na mesma porta, em UDP: acha peers sem tracker (links magnet).
+            _dht = new TRX.Core.Dht.DhtNode(_listener.Port, stateFile: Path.Combine(DataDirectory, "dht.dat"));
+            _dht.Start();
+            _manager = new DownloadManager(DataDirectory, _http, listener: _listener, dht: _dht);
 
             var window = new MainWindow();
-            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener);
+            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener, _dht);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             // Fechar a janela principal fecha o app, mesmo com o player aberto.
@@ -55,7 +59,8 @@ public partial class App : Application
             window.Closing += OnWindowClosing;
 
             // .torrent passados na linha de comando (ou por "Abrir com").
-            var files = desktop.Args?.Where(a => a.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
+            var files = desktop.Args?.Where(a => a.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)
+                                                 || TRX.Core.Torrents.MagnetLink.LooksLikeMagnet(a)).ToList() ?? [];
             window.Opened += async (_, _) => await viewModel.InitializeAsync(files);
         }
 
@@ -83,6 +88,8 @@ public partial class App : Application
         {
             await _manager.DisposeAsync();
             await _listener!.DisposeAsync();
+            if (_dht is not null)
+                await _dht.DisposeAsync();
         }
         catch (IOException)
         {

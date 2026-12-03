@@ -19,6 +19,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly DownloadManager _manager;
     private readonly IWindowService _window;
     private readonly PeerListener? _listener;
+    private readonly TRX.Core.Dht.DhtNode? _dht;
     private readonly DispatcherTimer _timer;
     private readonly List<DownloadItemViewModel> _all = [];
     private readonly SpeedHistory _downHistory = new(60);
@@ -28,8 +29,10 @@ public partial class MainViewModel : ViewModelBase
     private long _sessionDown;
     private long _sessionUp;
 
-    public MainViewModel(DownloadManager manager, IWindowService window, PeerListener? listener = null)
+    public MainViewModel(DownloadManager manager, IWindowService window, PeerListener? listener = null,
+        TRX.Core.Dht.DhtNode? dht = null)
     {
+        _dht = dht;
         _manager = manager;
         _window = window;
         _listener = listener;
@@ -48,6 +51,21 @@ public partial class MainViewModel : ViewModelBase
             _all.Add(CreateItem(download));
         manager.DownloadAdded += (_, d) => Dispatcher.UIThread.Post(() => OnAdded(d));
         manager.DownloadRemoved += (_, d) => Dispatcher.UIThread.Post(() => OnRemoved(d));
+        foreach (var magnet in manager.PendingMagnets)
+            Magnets.Add(new MagnetItemViewModel(magnet, CancelMagnet));
+        manager.MagnetAdded += (_, m) => Dispatcher.UIThread.Post(() =>
+        {
+            if (Magnets.All(i => i.Magnet != m))
+                Magnets.Insert(0, new MagnetItemViewModel(m, CancelMagnet));
+            UpdateVisible();
+        });
+        manager.MagnetRemoved += (_, m) => Dispatcher.UIThread.Post(() =>
+        {
+            if (Magnets.FirstOrDefault(i => i.Magnet == m) is { } item)
+                Magnets.Remove(item);
+            UpdateVisible();
+        });
+        manager.MagnetFailed += (_, text) => Dispatcher.UIThread.Post(() => ShowMessage("O magnet não deu certo: " + text));
 
         DownloadFolder = manager.DefaultDownloadDirectory;
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh());
@@ -57,6 +75,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>A lista na tela: filtrada, buscada e ordenada.</summary>
     public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
+
+    /// <summary>Links magnet esperando os metadados.</summary>
+    public ObservableCollection<MagnetItemViewModel> Magnets { get; } = [];
     public IReadOnlyList<FilterViewModel> Filters { get; }
     public IReadOnlyList<string> SortOptions { get; } = ["Adicionados por último", "Nome", "Progresso", "Velocidade"];
 
@@ -81,6 +102,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsListening { get; set; }
     [ObservableProperty] public partial string ConnectionsText { get; set; } = "";
     [ObservableProperty] public partial string DiskText { get; set; } = "";
+    [ObservableProperty] public partial string DhtText { get; set; } = "";
+    [ObservableProperty] public partial bool HasMagnets { get; set; }
+    [ObservableProperty] public partial bool IsMagnetBarOpen { get; set; }
+    [ObservableProperty] public partial string MagnetText { get; set; } = "";
+    [ObservableProperty] public partial string? MagnetError { get; set; }
     [ObservableProperty] public partial string FooterDown { get; set; } = "";
     [ObservableProperty] public partial string FooterUp { get; set; } = "";
 
@@ -142,6 +168,68 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DismissMessage() => Message = null;
 
+    /// <summary>
+    /// "Colar link magnet": se a área de transferência já tem um link, adiciona direto;
+    /// senão abre a barra para colar ou digitar.
+    /// </summary>
+    [RelayCommand]
+    private async Task PasteMagnetAsync()
+    {
+        var text = await _window.PasteAsync();
+        if (text is not null && MagnetLink.LooksLikeMagnet(text) && await TryAddMagnetAsync(text))
+            return;
+        MagnetText = "";
+        MagnetError = null;
+        IsMagnetBarOpen = true;
+    }
+
+    [RelayCommand]
+    private async Task SubmitMagnetAsync()
+    {
+        if (await TryAddMagnetAsync(MagnetText))
+            IsMagnetBarOpen = false;
+    }
+
+    [RelayCommand]
+    private void CloseMagnetBar() => IsMagnetBarOpen = false;
+
+    private async Task<bool> TryAddMagnetAsync(string text)
+    {
+        try
+        {
+            var existing = await _manager.AddMagnetAsync(text);
+            if (existing is not null)
+            {
+                SelectedItem = _all.FirstOrDefault(i => i.Download == existing);
+                ShowMessage($"\"{existing.Torrent.Name}\" já está na lista.");
+            }
+            MagnetError = null;
+            return true;
+        }
+        catch (TorrentFormatException e)
+        {
+            MagnetError = e.Message;
+            return false;
+        }
+        catch (IOException e)
+        {
+            MagnetError = "Não deu para salvar a lista: " + e.Message;
+            return false;
+        }
+    }
+
+    private async void CancelMagnet(MagnetItemViewModel item)
+    {
+        try
+        {
+            await _manager.CancelMagnetAsync(item.Magnet);
+        }
+        catch (IOException e)
+        {
+            ShowMessage("Não deu para salvar a lista: " + e.Message);
+        }
+    }
+
     /// <summary>Carrega a lista salva e adiciona os .torrent recebidos na abertura.</summary>
     public async Task InitializeAsync(IReadOnlyList<string> torrentFiles)
     {
@@ -154,7 +242,9 @@ public partial class MainViewModel : ViewModelBase
         {
             ShowMessage("Não deu para ler a lista de downloads salva: " + e.Message);
         }
-        await AddFilesAsync(torrentFiles);
+        foreach (var magnet in torrentFiles.Where(MagnetLink.LooksLikeMagnet))
+            await TryAddMagnetAsync(magnet);
+        await AddFilesAsync(torrentFiles.Where(f => !MagnetLink.LooksLikeMagnet(f)));
     }
 
     /// <summary>Adiciona arquivos vindos do seletor, de arrastar e soltar ou da linha de comando.</summary>
@@ -235,7 +325,8 @@ public partial class MainViewModel : ViewModelBase
         };
         Downloads.SyncTo(items.ToList());
 
-        IsEmpty = _all.Count == 0;
+        IsEmpty = _all.Count == 0 && Magnets.Count == 0;
+        HasMagnets = Magnets.Count > 0;
         NoMatches = !IsEmpty && Downloads.Count == 0;
         foreach (var filter in Filters)
             filter.Count = filter.Id == "all" ? _all.Count : _all.Count(i => i.Category == filter.Id);
@@ -249,6 +340,8 @@ public partial class MainViewModel : ViewModelBase
             item.Refresh();
         UpdateVisible();
         Details?.Refresh();
+        foreach (var magnet in Magnets)
+            magnet.Refresh();
 
         var down = _all.Sum(d => d.Speed);
         var up = _all.Sum(d => d.UploadSpeed);
@@ -269,6 +362,7 @@ public partial class MainViewModel : ViewModelBase
         var connections = _all.Where(i => i.IsRunning).Sum(i => i.Status.ConnectedPeers);
         ConnectionsText = connections == 1 ? "1 conexão" : $"{connections} conexões";
         DiskText = FreeSpace(DownloadFolder);
+        DhtText = _dht is null ? "" : _dht.NodeCount == 0 ? "DHT conectando" : $"DHT {Format.Count(_dht.NodeCount)} nós";
     }
 
     private static (string Value, string Unit) SplitSpeed(double bytesPerSecond)

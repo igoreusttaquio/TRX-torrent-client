@@ -30,6 +30,14 @@
                             <TextBlock Text="Adicionar .torrent" />
                         </StackPanel>
                     </Button>
+                    <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="38"
+                            Margin="0,-12,0,0" Command="{Binding PasteMagnetCommand}" HotKey="Ctrl+Shift+V"
+                            AutomationProperties.Name="Colar link magnet" ToolTip.Tip="Colar link magnet (Ctrl+Shift+V)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <c:LucideIcon Data="{StaticResource IconLink}" Width="16" Height="16" />
+                            <TextBlock Text="Colar link magnet" />
+                        </StackPanel>
+                    </Button>
 
                     <StackPanel Spacing="2">
                         <TextBlock Classes="label" Text="DOWNLOADS" Margin="10,0,0,8" />
@@ -124,8 +132,35 @@
                     </Grid>
                 </Border>
 
+                <StackPanel Grid.Row="1">
+                <!-- Barra para colar um magnet -->
+                <Border Margin="24,14,24,0" Padding="14,12" CornerRadius="12" Background="{StaticResource TrxCardBrush}"
+                        BorderBrush="#1F6F67" BorderThickness="1" IsVisible="{Binding IsMagnetBarOpen}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+                        <c:LucideIcon Data="{StaticResource IconLink}" Foreground="{StaticResource TrxCurrentBrush}" VerticalAlignment="Center" Margin="2,0,12,0" />
+                        <TextBox Name="MagnetBox" Grid.Column="1" Classes="search" Text="{Binding MagnetText}"
+                                 PlaceholderText="Cole aqui um link magnet:?xt=urn:btih:…" AutomationProperties.Name="Link magnet">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding SubmitMagnetCommand}" />
+                                <KeyBinding Gesture="Escape" Command="{Binding CloseMagnetBarCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="2" Classes="primary" Margin="10,0,0,0" Height="38" Command="{Binding SubmitMagnetCommand}"
+                                AutomationProperties.Name="Adicionar magnet">
+                            <TextBlock Text="Adicionar" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="icon" Margin="4,0,0,0" Command="{Binding CloseMagnetBarCommand}"
+                                ToolTip.Tip="Fechar" AutomationProperties.Name="Fechar barra do magnet">
+                            <c:LucideIcon Data="{StaticResource IconX}" />
+                        </Button>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,8,0,0" FontSize="12.5"
+                                   Foreground="{StaticResource HealthRiskBrush}" Text="{Binding MagnetError}" TextWrapping="Wrap"
+                                   IsVisible="{Binding MagnetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                </Border>
+
                 <!-- Aviso de erro -->
-                <Border Grid.Row="1" Margin="24,14,24,0" Padding="14,10" CornerRadius="10"
+                <Border Margin="24,14,24,0" Padding="14,10" CornerRadius="10"
                         Background="#2E1C1A" BorderBrush="#6E3326" BorderThickness="1"
                         IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
@@ -137,6 +172,46 @@
                         </Button>
                     </Grid>
                 </Border>
+
+                <!-- Magnets esperando os metadados -->
+                <ItemsControl ItemsSource="{Binding Magnets}" Margin="24,14,24,0" IsVisible="{Binding HasMagnets}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MagnetItemViewModel">
+                            <Border Classes="card" BorderBrush="#1F6F67">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Border Classes="tile down" VerticalAlignment="Center">
+                                        <c:LucideIcon Data="{StaticResource IconLink}" Width="20" Height="20" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="16,0" Spacing="8" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold" MaxWidth="560"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
+                                            <Border Classes="chip">
+                                                <TextBlock Text="MAGNET" />
+                                            </Border>
+                                        </StackPanel>
+                                        <ProgressBar Classes="download thin" IsIndeterminate="True" />
+                                        <StackPanel Orientation="Horizontal" Spacing="14">
+                                            <TextBlock FontSize="12.5" Foreground="{StaticResource TrxCurrentLightBrush}" Text="{Binding Status}" />
+                                            <TextBlock Classes="muted" FontSize="12.5" Text="{Binding PeersText}" />
+                                            <TextBlock Classes="muted" FontSize="12.5" Text="{Binding SourcesText}" />
+                                            <TextBlock Classes="muted" FontSize="12.5" Text="{Binding SizeText}" />
+                                            <TextBlock Classes="muted" FontSize="12.5" Text="{Binding ElapsedText, StringFormat='há {0}'}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                                            ToolTip.Tip="Desistir deste magnet" AutomationProperties.Name="Cancelar magnet">
+                                        <c:LucideIcon Data="{StaticResource IconX}" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
 
                 <!-- Lista -->
                 <ListBox Grid.Row="2" Classes="downloads" ItemsSource="{Binding Downloads}"
@@ -252,7 +327,7 @@
                     <Image Source="/Assets/trx-simbolo.png" Width="72" Height="72" Opacity="0.9" />
                     <TextBlock Classes="heading" Text="Nenhum download ainda" FontSize="20" HorizontalAlignment="Center" />
                     <TextBlock Classes="muted" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center"
-                               Text="Clique em Adicionar .torrent ou arraste um arquivo .torrent para esta janela." />
+                               Text="Clique em Adicionar .torrent, cole um link magnet ou arraste um arquivo .torrent para esta janela." />
                 </StackPanel>
 
                 <GridSplitter Grid.Row="3" Classes="details" ResizeDirection="Rows"
@@ -563,6 +638,10 @@
                                    Foreground="{StaticResource TrxCurrentLightBrush}" />
                     </StackPanel>
                     <TextBlock Classes="muted" FontSize="12" Text="{Binding ConnectionsText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding DhtText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <c:LucideIcon Data="{StaticResource IconActivity}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding DhtText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:LucideIcon Data="{StaticResource IconHardDrive}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
                         <TextBlock FontSize="12" Text="{Binding DiskText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />

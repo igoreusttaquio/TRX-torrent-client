@@ -217,4 +217,52 @@ public class DownloadManagerTests
         Assert.Empty(manager.Downloads);
         Assert.True(File.Exists(Path.Combine(f.Data, "downloads.json.corrompido")));
     }
+
+    [Fact]
+    public async Task Magnet_sem_tracker_busca_os_metadados_e_baixa()
+    {
+        using var f = new Fixture();
+        var torrent = UploadTests.Torrent();
+        using var seedDir = new TempDirectory();
+        await using var seed = new UploadTests.SeedingTrx(torrent, seedDir);
+        await WaitAsync(() => seed.Downloader.GetStatus().State == DownloadState.Seeding);
+        await using var manager = f.CreateManager();
+
+        var link = $"magnet:?xt=urn:btih:{torrent.Metainfo.InfoHash.ToHex()}&dn=teste&x.pe=127.0.0.1:{seed.Listener.Port}";
+        Assert.Null(await manager.AddMagnetAsync(link));
+
+        await WaitAsync(() => manager.Downloads.Count == 1);
+        Assert.Empty(manager.PendingMagnets);
+        var download = manager.Downloads[0];
+        Assert.Equal(torrent.Metainfo.InfoHash, download.Torrent.InfoHash);
+        await WaitAsync(() => download.IsCompleted);
+        foreach (var (path, data) in torrent.Files)
+            Assert.Equal(data, await File.ReadAllBytesAsync(Path.Combine(f.Downloads, "teste", path)));
+
+        // O mesmo link de novo devolve o download que já existe.
+        Assert.Same(download, await manager.AddMagnetAsync(link));
+    }
+
+    [Fact]
+    public async Task Magnet_esperando_fica_salvo_e_pode_ser_cancelado()
+    {
+        using var f = new Fixture();
+        var link = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=sumido&x.pe=127.0.0.1:1";
+        await using (var manager = f.CreateManager())
+        {
+            await manager.AddMagnetAsync(link);
+            Assert.Equal("sumido", Assert.Single(manager.PendingMagnets).Link.Title);
+        }
+
+        await using var again = f.CreateManager();
+        await again.LoadAsync();
+        var pending = Assert.Single(again.PendingMagnets);
+        Assert.Equal(f.Downloads, pending.DownloadDirectory);
+
+        await again.CancelMagnetAsync(pending);
+        Assert.Empty(again.PendingMagnets);
+        await using var third = f.CreateManager();
+        await third.LoadAsync();
+        Assert.Empty(third.PendingMagnets);
+    }
 }

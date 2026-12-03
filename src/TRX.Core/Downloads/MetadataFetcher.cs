@@ -143,6 +143,9 @@ public sealed class PeerQueue
 
     public int Count { get { lock (_gate) return _seen.Count; } }
 
+    /// <summary>Todos os endereços que já passaram pela fila.</summary>
+    public List<IPEndPoint> Snapshot() { lock (_gate) return [.. _seen]; }
+
     public void Add(IEnumerable<IPEndPoint> peers)
     {
         foreach (var peer in peers)
