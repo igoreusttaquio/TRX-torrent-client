@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="TRX Torrent"><title>TRX Torrent</title>
+<defs><mask id="a-m" maskUnits="userSpaceOnUse" x="-64" y="-64" width="192" height="192">
+<rect x="-64" y="-64" width="192" height="192" fill="#fff"/>
+<path d="M26.00 38.00 L38.00 26.00" stroke="#000" stroke-width="13.50" stroke-linecap="butt" fill="none"/></mask></defs>
+<path d="M14.00 14.00 L50.00 50.00 M36.00 50.00 L50.00 50.00 L50.00 36.00" stroke="#0E8F82" stroke-width="6.50" stroke-linecap="round" stroke-linejoin="round" fill="none" mask="url(#a-m)"/>
+<path d="M14.00 50.00 L50.00 14.00 M36.00 14.00 L50.00 14.00 L50.00 28.00" stroke="#FF6B4A" stroke-width="6.50" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

@@ -1,0 +1,92 @@
+# TRX Torrent — Plano
+
+Dec 3, 2026 · @Igor Eustáquio da Silva
+
+## Visão
+
+O TRX Torrent é um cliente BitTorrent para desktop, feito em C# com Avalonia, que roda no Windows, no macOS e no Linux. A aposta é ser o cliente bonito, leve e sem anúncios que deixa você assistir enquanto baixa.
+
+O nome junta **TR**, de torrent, com **X**, de exchange, a troca entre peers. Ele é curto, funciona em qualquer idioma e pode ser usado como "TRX Torrent" quando for preciso deixar claro o que o app faz.
+
+## Diferenciais
+
+O principal diferencial é **streaming com um visual caprichado**. Os outros três dão apoio a ele.
+
+| Diferencial | O que significa na prática | Por que importa |
+| --- | --- | --- |
+| Streaming na hora | Baixa os pedaços em ordem e toca o vídeo antes de terminar | Quase nenhum cliente faz isso bem |
+| Visual moderno | Interface limpa e igual no Windows, macOS e Linux | A maioria dos clientes tem cara de 2008 |
+| Leve e sem anúncios | Pouca memória, nada de propaganda ou instalador com extras | Era a maior reclamação contra o uTorrent |
+| Agendamento inteligente | Reduz a banda sozinho durante jogos ou chamadas | Ninguém precisa lembrar de pausar |
+
+Também entram dois extras:
+
+- **Saúde do torrent**: uma nota simples, de rápido a pode não terminar, calculada a partir de seeds, peers e disponibilidade de cada pedaço. Serve para quem não entende de seeds e peers.
+- **Controle pelo celular**: o app desktop abre uma página web local, que o celular acessa por QR code na mesma rede. Dali dá para adicionar, pausar e acompanhar downloads.
+
+## Stack e arquitetura
+
+O motor do torrent fica numa biblioteca separada da interface, assim dá para testar sem abrir o app.
+
+- **TRX.Core**: biblioteca .NET com o motor (bencode, tracker, peers, pedaços, disco). Não conhece o Avalonia.
+- **TRX.App**: interface em Avalonia no padrão MVVM, que só conversa com o Core.
+- **TRX.Tests**: testes do Core, com arquivos torrent de exemplo.
+
+O .NET já tem o principal: `TcpClient` e `HttpClient` para rede, `SHA1` para conferir pedaços e async/await para muitos peers ao mesmo tempo. O parser de bencode é feito à mão.
+
+## Roadmap
+
+&#91;embedded content: roadmap · 5 fases, 2 marcos\]
+
+As fases 1 e 2 já dão um cliente que só baixa. O streaming da fase 4 é o que diferencia o app, então ele vem antes dos extras. Ainda não há datas: elas entram quando você definir o ritmo.
+
+## Identidade
+
+Nome escolhido: **TRX Torrent**. O logo tem três direções no [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn): A, Pedaços; B, Troca; C, Correnteza. Escolhida: a B, o X feito de duas setas.
+
+| Cor | Hex | Uso |
+| --- | --- | --- |
+| Ink | #0E1116 | Fundo escuro e texto |
+| Night | #18202B | Painéis e cards |
+| Current | #14C8B4 | Cor principal, download |
+| Spark | #FF6B4A | Destaque, upload |
+| Paper | #F4F6F8 | Fundo claro |
+| Slate | #5B6675 | Texto secundário |
+
+Tipografia: Space Grotesk no nome e nos títulos, Inter no texto da interface.
+
+## Decisões em aberto e próximos passos
+
+- [ ] Exportar o logo B em SVG e PNG para o ícone do app
+- [ ] Conferir se "TRX Torrent" está livre no GitHub e se há domínio disponível
+- [ ] Criar a solução com TRX.Core, TRX.App e TRX.Tests
+- [ ] Escrever o parser de bencode e testar com um torrent real
+- [ ] Decidir a licença do projeto (por exemplo MIT ou GPL)
+- [ ] Definir que player usar no streaming (por exemplo LibVLCSharp)
+
+## Briefing para o desenvolvimento
+
+Esta seção é para colar direto no agente que vai programar. Cada fase só termina quando o critério de aceite passar.
+
+**Regras gerais**
+
+- .NET 8, C# com nullable ativado, Avalonia 11 com MVVM (CommunityToolkit.Mvvm).
+- Solução `TRX.sln` com `src/TRX.Core`, `src/TRX.App` e `tests/TRX.Tests` (xUnit).
+- O Core não referencia o Avalonia. Toda rede é async e aceita `CancellationToken`.
+- Não usar bibliotecas prontas de BitTorrent, como o MonoTorrent: o protocolo é implementado do zero.
+- Commits pequenos, um por tarefa, e testes rodando antes de cada commit.
+
+**Fases e critérios de aceite**
+
+1. **Base**: parser e serializador de bencode, leitura do .torrent, cálculo do info hash (SHA-1 do dicionário `info` original) e anúncio HTTP ao tracker com resposta compacta.
+   - Aceite: testes do bencode passam e um torrent público, como uma ISO do Ubuntu, devolve uma lista de peers.
+2. **Download**: handshake, mensagens do protocolo (BEP 3), blocos de 16 KiB, até 5 pedidos por peer, conferência de SHA-1 por pedaço, gravação no disco e suporte a vários arquivos.
+   - Aceite: a ISO baixa inteira e o checksum oficial bate.
+3. **App**: janela com lista de downloads, adicionar .torrent, progresso, velocidade, peers, pausar e retomar. Tema escuro com a paleta do plano.
+   - Aceite: dá para fazer o download da fase 2 pela interface, sem terminal.
+4. **Diferencial**: modo streaming que prioriza os pedaços em ordem a partir da posição do player, player embutido (LibVLCSharp) e upload para outros peers.
+   - Aceite: um vídeo começa a tocar antes de 10% baixado e o app envia dados quando outro cliente pede.
+5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário e instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular (servidor HTTP local no Core, página web simples e pareamento por QR code com token).
+   - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e o celular, depois de ler o QR code, consegue adicionar e pausar downloads.
+
+**Identidade visual**: logo B do [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn), cores e fontes da seção Identidade.
