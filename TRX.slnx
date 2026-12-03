@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TRX.App/TRX.App.csproj" />
+    <Project Path="src/TRX.Core/TRX.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TRX.Tests/TRX.Tests.csproj" />
+  </Folder>
+</Solution>
