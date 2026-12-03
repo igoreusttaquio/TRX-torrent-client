@@ -62,7 +62,7 @@ Tipografia: Space Grotesk no nome e nos títulos, Inter no texto da interface.
 - [x] Criar a solução com TRX.Core, TRX.App e TRX.Tests
 - [x] Escrever o parser de bencode e testar com um torrent real
 - [ ] Decidir a licença do projeto (por exemplo MIT ou GPL)
-- [ ] Definir que player usar no streaming (por exemplo LibVLCSharp)
+- [x] Definir que player usar no streaming: LibVLCSharp 3.10 com LibVLC 3.0.24 (LGPL; pesa na escolha da licença)
 
 ## Briefing para o desenvolvimento
 
@@ -86,6 +86,7 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
    - Aceite: dá para fazer o download da fase 2 pela interface, sem terminal.
 4. **Diferencial**: modo streaming que prioriza os pedaços em ordem a partir da posição do player, player embutido (LibVLCSharp) e upload para outros peers.
    - Aceite: um vídeo começa a tocar antes de 10% baixado e o app envia dados quando outro cliente pede.
+   - Status: concluída. O Big Buck Bunny começou a tocar com 0,8% baixado, e o `trx-cli --peer` baixou a ISO só do app, com o SHA-256 oficial.
 5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário, instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular. O controle pelo celular não é mais uma página web local: ele segue o plano da parte 2 (`TRX Torrent Plano parte 2 app Android.md`), com o app Android TRX Remote em Flutter, a VPS como ponte (`src/TRX.Relay`), o módulo `src/TRX.Core/Remote` no desktop e pareamento por QR code com token.
    - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e os critérios de aceite das fases da parte 2 passam.
    - Ordem: primeiro a fase 4 e os demais itens desta fase 5. A parte 2 só começa quando não houver mais nenhuma pendência no plano principal. Leia a parte 2 antes de começá-la.
