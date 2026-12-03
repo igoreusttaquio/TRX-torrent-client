@@ -5,6 +5,8 @@ using TRX.Core.Torrents;
 // Ferramenta de desenvolvimento: baixa um .torrent pelo terminal.
 // Uso: trx-cli <arquivo.torrent> [pasta de destino]
 
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 if (args.Length is < 1 or > 2)
 {
     Console.Error.WriteLine("Uso: trx-cli <arquivo.torrent> [pasta de destino]");
