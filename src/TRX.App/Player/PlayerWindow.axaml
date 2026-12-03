@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="using:TRX.App.Player"
+        x:Class="TRX.App.Player.PlayerWindow"
+        x:DataType="p:PlayerViewModel"
+        Icon="/Assets/trx.ico"
+        Title="{Binding Title, StringFormat='{}{0} · TRX Torrent'}"
+        Width="1100" Height="680" MinWidth="480" MinHeight="300"
+        Background="Black">
+
+    <Grid RowDefinitions="*,Auto">
+        <!-- Vídeo -->
+        <Image Grid.Row="0" Name="Video" Stretch="Uniform" />
+
+        <!-- Avisos no centro -->
+        <Border Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#CC0E1116" CornerRadius="10" Padding="20,12"
+                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding Message}" FontSize="15" />
+        </Border>
+
+        <!-- Quanto já tinha baixado ao começar -->
+        <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16"
+                Background="#CC0E1116" CornerRadius="8" Padding="12,6" Name="StartedBadge"
+                IsVisible="{Binding StartedWithText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding StartedWithText}" FontSize="12.5" Foreground="{StaticResource TrxCurrentBrush}" />
+        </Border>
+
+        <!-- Controles -->
+        <Border Grid.Row="1" Background="{StaticResource TrxInkBrush}" Padding="16,8">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="-10"
+                            ToolTip.Tip="Voltar 10 s (←)" AutomationProperties.Name="Voltar 10 segundos" Content="−10" Padding="0" Width="40" />
+                    <Button Classes="icon" Command="{Binding TogglePlayCommand}" Width="40" Height="40"
+                            ToolTip.Tip="Tocar ou pausar (espaço)" AutomationProperties.Name="Tocar ou pausar">
+                        <Panel>
+                            <PathIcon Data="{StaticResource IconPause}" IsVisible="{Binding IsPlaying}" />
+                            <PathIcon Data="{StaticResource IconPlay}" IsVisible="{Binding !IsPlaying}" />
+                        </Panel>
+                    </Button>
+                    <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="10"
+                            ToolTip.Tip="Avançar 10 s (→)" AutomationProperties.Name="Avançar 10 segundos" Content="+10" Padding="0" Width="40" />
+                </StackPanel>
+
+                <Slider Grid.Column="1" Name="Seek" Minimum="0" Maximum="1000" Value="{Binding Position}"
+                        Margin="14,0" VerticalAlignment="Center" AutomationProperties.Name="Posição do vídeo" />
+
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding DownloadedText}" VerticalAlignment="Center"
+                           Foreground="{StaticResource TrxCurrentBrush}" Margin="0,0,16,0" />
+                <Slider Grid.Column="4" Width="90" Minimum="0" Maximum="100" Value="{Binding Volume}"
+                        VerticalAlignment="Center" ToolTip.Tip="Volume" AutomationProperties.Name="Volume" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

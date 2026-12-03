@@ -51,8 +51,35 @@ public class StreamingTests
         }
         Assert.Equal([2, 3, 4], order);
 
+        // Janela ainda incompleta: nada fora dela, toda a banda vai para o player.
+        Assert.Null(picker.Pick(peer, pending));
+
         picker.ClearPriorityWindow();
         Assert.InRange(picker.Pick(peer, pending)!.Value.Piece, 5, 9); // volta ao mais raro
+    }
+
+    [Fact]
+    public async Task Janela_nao_passa_do_fim_do_arquivo()
+    {
+        // O vídeo vem antes de outro arquivo grande: pular para o fim do vídeo
+        // não pode puxar o arquivo seguinte.
+        var torrent = TestTorrent.Create(PieceLength, ("filme.avi", 600_000), ("extra.mp4", 2_000_000));
+        using var f = new Fixture();
+        await using var seeder = new TestSeeder(torrent, delay: TimeSpan.FromMilliseconds(20));
+        await using var manager = f.CreateManager();
+        var download = await manager.AddAsync(torrent.SaveTo(f.Root.Path), start: false);
+        download.AddPeers([seeder.EndPoint]);
+
+        await using var stream = download.OpenFileStream(0);
+        stream.Seek(-1_000, SeekOrigin.End);
+        await stream.ReadExactlyAsync(new byte[1_000]);
+
+        // O fim do vídeo está no pedaço 18. Os 2 blocos dele vêm primeiro; o pedaço 19 (só do
+        // arquivo seguinte) não pode vir logo atrás, como viria com a janela sem limite.
+        var lastVideoPiece = (600_000 - 1) / PieceLength;
+        var first = seeder.Log.Take(4).Select(r => r.PieceIndex).ToList();
+        Assert.Equal([lastVideoPiece, lastVideoPiece], first.Take(2));
+        Assert.DoesNotContain(lastVideoPiece + 1, first);
     }
 
     [Fact]

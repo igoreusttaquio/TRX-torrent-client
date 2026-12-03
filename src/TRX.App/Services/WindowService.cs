@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -37,6 +38,20 @@ public sealed class WindowService(TopLevel topLevel) : IWindowService
             SuggestedStartLocation = start,
         });
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    public string? OpenPlayer(TRX.Core.Downloads.ManagedDownload download, int fileIndex)
+    {
+        try
+        {
+            var model = new TRX.App.Player.PlayerViewModel(download, fileIndex);
+            new TRX.App.Player.PlayerWindow(model).Show();
+            return null;
+        }
+        catch (Exception e) when (e is LibVLCSharp.Shared.VLCException or DllNotFoundException or InvalidOperationException)
+        {
+            return "Não deu para abrir o player (LibVLC): " + e.Message;
+        }
     }
 
     public async Task OpenFolderAsync(string path)

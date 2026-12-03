@@ -10,6 +10,7 @@ using TRX.App.Services;
 using TRX.App.ViewModels;
 using TRX.App.Views;
 using TRX.Core.Downloads;
+using TRX.Core.Peers;
 
 namespace TRX.App;
 
@@ -17,6 +18,7 @@ public partial class App : Application
 {
     private DownloadManager? _manager;
     private HttpClient? _http;
+    private PeerListener? _listener;
     private bool _closing;
 
     /// <summary>
@@ -39,12 +41,17 @@ public partial class App : Application
         {
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("TRX/0.1");
-            _manager = new DownloadManager(DataDirectory, _http);
+            // Recebe conexões de outros peers (upload). O Windows pode pedir permissão no firewall.
+            _listener = new PeerListener();
+            _listener.Start(6881);
+            _manager = new DownloadManager(DataDirectory, _http, listener: _listener);
 
             var window = new MainWindow();
             var viewModel = new MainViewModel(_manager, new WindowService(window));
             window.DataContext = viewModel;
             desktop.MainWindow = window;
+            // Fechar a janela principal fecha o app, mesmo com o player aberto.
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.Closing += OnWindowClosing;
 
             // .torrent passados na linha de comando (ou por "Abrir com").
@@ -66,9 +73,16 @@ public partial class App : Application
         e.Cancel = true;
         _closing = true;
         window.IsEnabled = false;
+
+        // Fecha o player primeiro: com ele aberto, o stream retomaria o download pausado abaixo.
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
+            foreach (var other in lifetime.Windows.Where(w => w != window).ToList())
+                other.Close();
+
         try
         {
             await _manager.DisposeAsync();
+            await _listener!.DisposeAsync();
         }
         catch (IOException)
         {

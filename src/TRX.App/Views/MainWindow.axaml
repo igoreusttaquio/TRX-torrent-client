@@ -63,12 +63,19 @@
                                            ToolTip.Tip="{Binding Name}" />
 
                                 <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="12,0,0,0">
+                                    <Button Classes="watch" Command="{Binding WatchCommand}" IsVisible="{Binding HasVideo}"
+                                            ToolTip.Tip="Assistir enquanto baixa" AutomationProperties.Name="Assistir" Margin="0,0,6,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Data="{StaticResource IconPlay}" Width="11" Height="11" />
+                                            <TextBlock Text="Assistir" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="icon" Command="{Binding PauseCommand}" IsVisible="{Binding IsRunning}"
-                                            ToolTip.Tip="Pausar" AutomationProperties.Name="Pausar">
+                                            ToolTip.Tip="{Binding PauseTip}" AutomationProperties.Name="Pausar">
                                         <PathIcon Data="{StaticResource IconPause}" />
                                     </Button>
-                                    <Button Classes="icon" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}"
-                                            ToolTip.Tip="Retomar" AutomationProperties.Name="Retomar">
+                                    <Button Classes="icon" Command="{Binding ResumeCommand}" IsVisible="{Binding !IsRunning}"
+                                            ToolTip.Tip="{Binding ResumeTip}" AutomationProperties.Name="Retomar">
                                         <PathIcon Data="{StaticResource IconPlay}" />
                                     </Button>
                                     <Button Classes="icon" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Abrir pasta" AutomationProperties.Name="Abrir pasta">
@@ -88,17 +95,23 @@
 
                                 <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="download" Margin="0,10,0,10"
                                              Classes.paused="{Binding IsPaused}" Classes.failed="{Binding IsFailed}"
+                                             Classes.seeding="{Binding IsSeeding}"
                                              Minimum="0" Maximum="100" Value="{Binding Progress}" />
 
                                 <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" ItemSpacing="18">
                                     <TextBlock Classes="muted" Text="{Binding StatusText}"
                                                Foreground="{StaticResource TrxCurrentBrush}" IsVisible="{Binding IsDownloading}" />
-                                    <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding !IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding StatusText}"
+                                               Foreground="{StaticResource TrxSparkBrush}" IsVisible="{Binding IsSeeding}" />
+                                    <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding ShowPlainStatus}" />
                                     <TextBlock Classes="muted" Text="{Binding ProgressText}" />
                                     <TextBlock Classes="muted" Text="{Binding SizeText}" />
                                     <TextBlock Classes="muted" Text="{Binding SpeedText}" IsVisible="{Binding IsDownloading}" />
-                                    <TextBlock Classes="muted" Text="{Binding PeersText}" IsVisible="{Binding IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding PeersText}"
+                                               IsVisible="{Binding PeersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Classes="muted" Text="{Binding RemainingText}" IsVisible="{Binding IsDownloading}" />
+                                    <TextBlock Classes="muted" Text="{Binding UploadText}" Foreground="{StaticResource TrxSparkBrush}"
+                                               IsVisible="{Binding UploadText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </WrapPanel>
                             </Grid>
                         </Border>

@@ -51,6 +51,23 @@
         <Setter Property="Padding" Value="14,9" />
     </Style>
 
+    <!-- Assistir: contorno em Current, discreto ao lado dos ícones -->
+    <Style Selector="Button.watch">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.watch:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#1A14C8B4" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+
     <!-- Botões de ícone dos cards -->
     <Style Selector="Button.icon">
         <Setter Property="Background" Value="Transparent" />
@@ -78,6 +95,9 @@
     </Style>
     <Style Selector="ProgressBar.download.paused">
         <Setter Property="Foreground" Value="{StaticResource TrxSlateBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.seeding">
+        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
     </Style>
     <Style Selector="ProgressBar.download.failed">
         <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />

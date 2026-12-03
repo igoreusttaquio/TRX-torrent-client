@@ -26,7 +26,7 @@ public partial class MainViewModel : ViewModelBase
         _window = window;
 
         foreach (var download in manager.Downloads)
-            Downloads.Add(new DownloadItemViewModel(download, manager, window));
+            Downloads.Add(CreateItem(download));
         manager.DownloadAdded += (_, d) => Dispatcher.UIThread.Post(() => OnAdded(d));
         manager.DownloadRemoved += (_, d) => Dispatcher.UIThread.Post(() => OnRemoved(d));
 
@@ -123,8 +123,15 @@ public partial class MainViewModel : ViewModelBase
     {
         if (Downloads.Any(d => d.Download == download))
             return;
-        Downloads.Insert(0, new DownloadItemViewModel(download, _manager, _window));
+        Downloads.Insert(0, CreateItem(download));
         Refresh();
+    }
+
+    private DownloadItemViewModel CreateItem(ManagedDownload download)
+    {
+        var item = new DownloadItemViewModel(download, _manager, _window);
+        item.ErrorRaised += ShowMessage;
+        return item;
     }
 
     private void OnRemoved(ManagedDownload download)
@@ -141,11 +148,17 @@ public partial class MainViewModel : ViewModelBase
             item.Refresh();
 
         IsEmpty = Downloads.Count == 0;
-        var active = Downloads.Count(d => d.IsDownloading);
-        var speed = Downloads.Sum(d => d.Speed);
+        var downloading = Downloads.Count(d => d.IsDownloading);
+        var seeding = Downloads.Count(d => d.IsSeeding);
         var count = Downloads.Count == 1 ? "1 download" : $"{Downloads.Count} downloads";
-        SummaryText = active > 0
-            ? $"↓ {Format.Speed(speed)} no total · {active} baixando · {count}"
-            : count;
+        var parts = new List<string>();
+        if (downloading > 0 || seeding > 0)
+            parts.Add($"↓ {Format.Speed(Downloads.Sum(d => d.Speed))}  ↑ {Format.Speed(Downloads.Sum(d => d.UploadSpeed))}");
+        if (downloading > 0)
+            parts.Add($"{downloading} baixando");
+        if (seeding > 0)
+            parts.Add($"{seeding} semeando");
+        parts.Add(count);
+        SummaryText = string.Join(" · ", parts);
     }
 }

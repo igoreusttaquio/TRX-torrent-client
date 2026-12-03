@@ -22,7 +22,7 @@ public sealed class ManagedDownload
     private DownloadStatus _lastStatus;
     private Bitfield? _have;
     private bool _completed;
-    private long? _streamingPosition;
+    private (long Offset, long? Limit)? _streamingPosition;
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
         DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
@@ -121,7 +121,7 @@ public sealed class ManagedDownload
             _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener);
             _downloader.AddPeers(_extraPeers);
             if (_streamingPosition is { } position)
-                _downloader.SetStreamingPosition(position);
+                _downloader.SetStreamingPosition(position.Offset, position.Limit);
             var downloader = _downloader;
             var token = _cts.Token;
             var have = _have?.Clone();
@@ -165,12 +165,12 @@ public sealed class ManagedDownload
         return stream;
     }
 
-    internal void SetStreamingPosition(long torrentOffset)
+    internal void SetStreamingPosition(long torrentOffset, long limitOffset)
     {
         lock (_gate)
         {
-            _streamingPosition = torrentOffset;
-            _downloader?.SetStreamingPosition(torrentOffset);
+            _streamingPosition = (torrentOffset, limitOffset);
+            _downloader?.SetStreamingPosition(torrentOffset, limitOffset);
         }
     }
 

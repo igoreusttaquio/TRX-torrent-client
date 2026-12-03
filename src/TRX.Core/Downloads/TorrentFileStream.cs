@@ -21,10 +21,13 @@ public sealed class TorrentFileStream : Stream
         _download = download;
         _file = file;
         _storage = new TorrentStorage(download.Torrent, download.DownloadDirectory);
-        _download.SetStreamingPosition(file.Offset);
+        _download.SetStreamingPosition(file.Offset, FileEnd);
     }
 
     public TorrentFile File => _file;
+
+    /// <summary>Fim do arquivo no torrent: a janela de streaming não passa daqui.</summary>
+    private long FileEnd => _file.Offset + _file.Length;
     public override bool CanRead => true;
     public override bool CanSeek => true;
     public override bool CanWrite => false;
@@ -48,7 +51,7 @@ public sealed class TorrentFileStream : Stream
         ArgumentOutOfRangeException.ThrowIfNegative(target, nameof(offset));
         _position = target;
         if (_position < _file.Length)
-            _download.SetStreamingPosition(_file.Offset + _position);
+            _download.SetStreamingPosition(_file.Offset + _position, FileEnd);
         return _position;
     }
 
@@ -67,7 +70,7 @@ public sealed class TorrentFileStream : Stream
 
         if (piece != _lastPiece)
         {
-            _download.SetStreamingPosition(offset); // a janela anda junto com a leitura
+            _download.SetStreamingPosition(offset, FileEnd); // a janela anda junto com a leitura
             _lastPiece = piece;
         }
 

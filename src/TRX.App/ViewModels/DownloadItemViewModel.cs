@@ -13,8 +13,11 @@ public partial class DownloadItemViewModel : ViewModelBase
     private readonly DownloadManager _manager;
     private readonly IWindowService _window;
     private long _lastBytes = -1;
+    private long _lastSent = -1;
     private DateTime _lastTime;
     private double _speed;
+    private double _uploadSpeed;
+    private readonly int _videoIndex;
 
     public DownloadItemViewModel(ManagedDownload download, DownloadManager manager, IWindowService window)
     {
@@ -22,6 +25,7 @@ public partial class DownloadItemViewModel : ViewModelBase
         _manager = manager;
         _window = window;
         Name = download.Torrent.Name;
+        _videoIndex = TRX.App.Player.VideoFiles.FindMainVideo(download.Torrent);
         Refresh();
     }
 
@@ -30,6 +34,15 @@ public partial class DownloadItemViewModel : ViewModelBase
 
     /// <summary>Velocidade de download suavizada, em bytes por segundo.</summary>
     public double Speed => _speed;
+
+    /// <summary>Velocidade de upload suavizada, em bytes por segundo.</summary>
+    public double UploadSpeed => _uploadSpeed;
+
+    /// <summary>O torrent tem um vídeo que dá para assistir enquanto baixa.</summary>
+    public bool HasVideo => _videoIndex >= 0;
+
+    /// <summary>Mensagem de erro para a janela principal mostrar (por exemplo, player indisponível).</summary>
+    public event Action<string>? ErrorRaised;
 
     [ObservableProperty] public partial double Progress { get; set; }
     [ObservableProperty] public partial string ProgressText { get; set; } = "";
@@ -43,6 +56,11 @@ public partial class DownloadItemViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsCompleted { get; set; }
     [ObservableProperty] public partial bool IsFailed { get; set; }
     [ObservableProperty] public partial bool IsDownloading { get; set; }
+    [ObservableProperty] public partial bool IsSeeding { get; set; }
+    [ObservableProperty] public partial bool ShowPlainStatus { get; set; }
+    [ObservableProperty] public partial string UploadText { get; set; } = "";
+    [ObservableProperty] public partial string PauseTip { get; set; } = "Pausar";
+    [ObservableProperty] public partial string ResumeTip { get; set; } = "Retomar";
 
     public void Refresh()
     {
@@ -60,6 +78,10 @@ public partial class DownloadItemViewModel : ViewModelBase
         IsFailed = status.State == DownloadState.Failed;
         IsPaused = !IsRunning && !IsCompleted;
         IsDownloading = status.State == DownloadState.Downloading;
+        IsSeeding = status.State == DownloadState.Seeding;
+        ShowPlainStatus = !IsDownloading && !IsSeeding;
+        PauseTip = IsSeeding ? "Parar de semear" : "Pausar";
+        ResumeTip = IsCompleted ? "Voltar a semear" : "Retomar";
 
         StatusText = status.State switch
         {
@@ -67,12 +89,16 @@ public partial class DownloadItemViewModel : ViewModelBase
             DownloadState.Downloading when status.ConnectedPeers == 0 => "Procurando peers",
             DownloadState.Downloading => "Baixando",
             DownloadState.Completed => "Concluído",
+            DownloadState.Seeding => "Semeando",
             DownloadState.Failed => "Erro: " + (Download.Error ?? "falha desconhecida"),
             _ => "Pausado",
         };
 
         SpeedText = IsDownloading ? "↓ " + Format.Speed(_speed) : "";
-        PeersText = IsDownloading ? $"{status.ConnectedPeers} {(status.ConnectedPeers == 1 ? "peer" : "peers")}" : "";
+        PeersText = IsRunning && status.State != DownloadState.Checking
+            ? $"{status.ConnectedPeers} {(status.ConnectedPeers == 1 ? "peer" : "peers")}"
+            : "";
+        UploadText = IsRunning && (_uploadSpeed > 0 || IsSeeding) ? "↑ " + Format.Speed(_uploadSpeed) : "";
         var left = status.TotalBytes - status.BytesVerified;
         RemainingText = IsDownloading && _speed > 1024 && left > 0
             ? Format.Remaining(TimeSpan.FromSeconds(left / _speed)) + " restantes"
@@ -82,18 +108,20 @@ public partial class DownloadItemViewModel : ViewModelBase
     private void UpdateSpeed(DownloadStatus status)
     {
         var now = DateTime.UtcNow;
-        if (!Download.IsRunning || _lastBytes < 0 || status.BytesReceived < _lastBytes)
-        {
-            _speed = 0;
-        }
-        else
-        {
-            var seconds = Math.Max(0.001, (now - _lastTime).TotalSeconds);
-            var instant = (status.BytesReceived - _lastBytes) / seconds;
-            _speed = _speed == 0 ? instant : 0.6 * _speed + 0.4 * instant; // suaviza os saltos
-        }
+        var seconds = Math.Max(0.001, (now - _lastTime).TotalSeconds);
+        _speed = Smooth(_speed, _lastBytes, status.BytesReceived, seconds);
+        _uploadSpeed = Smooth(_uploadSpeed, _lastSent, status.BytesSent, seconds);
         _lastBytes = status.BytesReceived;
+        _lastSent = status.BytesSent;
         _lastTime = now;
+    }
+
+    private double Smooth(double previous, long lastBytes, long bytes, double seconds)
+    {
+        if (!Download.IsRunning || lastBytes < 0 || bytes < lastBytes)
+            return 0;
+        var instant = (bytes - lastBytes) / seconds;
+        return previous == 0 ? instant : 0.6 * previous + 0.4 * instant; // suaviza os saltos
     }
 
     [RelayCommand]
@@ -115,6 +143,16 @@ public partial class DownloadItemViewModel : ViewModelBase
 
     [RelayCommand]
     private Task RemoveWithFilesAsync() => _manager.RemoveAsync(Download, deleteFiles: true);
+
+    [RelayCommand]
+    private void Watch()
+    {
+        if (_videoIndex < 0)
+            return;
+        if (_window.OpenPlayer(Download, _videoIndex) is { } error)
+            ErrorRaised?.Invoke(error);
+        Refresh();
+    }
 
     [RelayCommand]
     private Task OpenFolderAsync() => _window.OpenFolderAsync(Download.ContentPath);

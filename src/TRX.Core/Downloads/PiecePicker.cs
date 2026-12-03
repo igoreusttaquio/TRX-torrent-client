@@ -88,9 +88,15 @@ public sealed class PiecePicker
     /// <summary>Escolhe o próximo bloco para pedir ao peer, ou null se não há nada útil.</summary>
     public BlockRequest? Pick(Bitfield peer, IReadOnlySet<BlockRequest> peerPending)
     {
-        // 0. Streaming: a janela depois da posição do player, em ordem.
-        if (_priorityStart >= 0 && PickInWindow(peer, peerPending) is { } urgent)
-            return urgent;
+        // 0. Streaming: a janela depois da posição do player, em ordem. Enquanto ela não
+        //    estiver completa, nada fora dela é pedido: toda a banda vai para o que o player precisa.
+        if (_priorityStart >= 0)
+        {
+            if (PickInWindow(peer, peerPending) is { } urgent)
+                return urgent;
+            if (!WindowComplete())
+                return null;
+        }
 
         // 1. Continuar um pedaço já começado.
         foreach (var (index, progress) in _active)
@@ -127,6 +133,15 @@ public sealed class PiecePicker
                     return progress.MarkRequested(block);
         }
         return null;
+    }
+
+    private bool WindowComplete()
+    {
+        var end = Math.Min(_have.Length, _priorityStart + _priorityCount);
+        for (var i = _priorityStart; i < end; i++)
+            if (!_have[i])
+                return false;
+        return true;
     }
 
     private BlockRequest? PickInWindow(Bitfield peer, IReadOnlySet<BlockRequest> peerPending)
