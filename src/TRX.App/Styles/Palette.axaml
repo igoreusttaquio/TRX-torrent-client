@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Paleta do TRX Torrent (seção Identidade do plano) -->
+    <Color x:Key="TrxInk">#0E1116</Color>
+    <Color x:Key="TrxNight">#18202B</Color>
+    <Color x:Key="TrxCurrent">#14C8B4</Color>
+    <Color x:Key="TrxSpark">#FF6B4A</Color>
+    <Color x:Key="TrxPaper">#F4F6F8</Color>
+    <Color x:Key="TrxSlate">#5B6675</Color>
+
+    <SolidColorBrush x:Key="TrxInkBrush" Color="{StaticResource TrxInk}" />
+    <SolidColorBrush x:Key="TrxNightBrush" Color="{StaticResource TrxNight}" />
+    <SolidColorBrush x:Key="TrxCurrentBrush" Color="{StaticResource TrxCurrent}" />
+    <SolidColorBrush x:Key="TrxSparkBrush" Color="{StaticResource TrxSpark}" />
+    <SolidColorBrush x:Key="TrxPaperBrush" Color="{StaticResource TrxPaper}" />
+    <SolidColorBrush x:Key="TrxSlateBrush" Color="{StaticResource TrxSlate}" />
+
+    <!-- Cor de destaque do Fluent = Current -->
+    <Color x:Key="SystemAccentColor">#14C8B4</Color>
+</ResourceDictionary>

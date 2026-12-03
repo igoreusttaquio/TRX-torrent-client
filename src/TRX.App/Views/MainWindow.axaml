@@ -3,20 +3,23 @@
         xmlns:vm="using:TRX.App.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="600"
         x:Class="TRX.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="TRX.App">
+        Icon="/Assets/trx.ico"
+        Title="TRX Torrent"
+        Width="960" Height="600" MinWidth="640" MinHeight="400"
+        Background="{StaticResource TrxInkBrush}">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+        <Image Source="/Assets/trx-logo.png" Width="348" />
+        <TextBlock Text="{Binding Status}"
+                   HorizontalAlignment="Center"
+                   Foreground="{StaticResource TrxSlateBrush}" />
+    </StackPanel>
 
 </Window>
