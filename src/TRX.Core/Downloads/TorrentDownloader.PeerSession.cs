@@ -24,6 +24,8 @@ public sealed partial class TorrentDownloader
         private long _receivedSinceReview;
         private long _sentSinceReview;
         private long _receivedTotal;
+        private byte? _remoteUtMetadata;
+        private string? _clientName;
         private long _sentTotal;
         private long _lastSendTicks = Stopwatch.GetTimestamp();
         private CancellationToken _token;
@@ -50,7 +52,7 @@ public sealed partial class TorrentDownloader
                 return null;
             return new PeerInfo(
                 EndPoint,
-                PeerClient.Describe(connection.RemoteHandshake.PeerId),
+                _clientName ?? PeerClient.Describe(connection.RemoteHandshake.PeerId),
                 IsIncoming,
                 (double)_peerHas.CountSet / Math.Max(1, _peerHas.Length),
                 Interlocked.Read(ref _receivedTotal),
@@ -120,6 +122,12 @@ public sealed partial class TorrentDownloader
                     have = owner._picker!.Have.Clone();
                 if (have.CountSet > 0)
                     await SendAsync(connection, new BitfieldMessage(have.ToBytes())).ConfigureAwait(false);
+                if (connection.RemoteHandshake.SupportsExtensions)
+                {
+                    var info = owner._torrent.InfoBytes.Length;
+                    await SendAsync(connection, ExtensionProtocol.CreateHandshake(
+                        info > 0 ? info : null, owner.AnnouncedPort)).ConfigureAwait(false);
+                }
 
                 uploadLoop = UploadLoopAsync(connection, sessionCts.Token);
 
@@ -147,7 +155,9 @@ public sealed partial class TorrentDownloader
                         retry = false;
                         break;
                     }
-                    first = false;
+                    // Extensões e PORT podem vir antes do bitfield sem quebrar a regra do "primeiro".
+                    if (message is not (ExtendedMessage or PortMessage or KeepAliveMessage))
+                        first = false;
                     if (_hashFailures >= MaxHashFailures)
                     {
                         retry = false;
@@ -180,6 +190,35 @@ public sealed partial class TorrentDownloader
                 incoming?.Client.Dispose();
                 owner.OnSessionEnded(this, retry && !_token.IsCancellationRequested);
             }
+        }
+
+        /// <summary>Handshake de extensões e pedidos de metadados (BEP 9): entrega o info a quem pede.</summary>
+        private async Task HandleExtendedAsync(PeerConnection connection, ExtendedMessage extended)
+        {
+            if (extended.ExtendedId == ExtensionProtocol.HandshakeId)
+            {
+                var handshake = ExtensionProtocol.ParseHandshake(extended.Payload);
+                _remoteUtMetadata = handshake.UtMetadataId;
+                if (handshake.Client is { Length: > 0 } client)
+                    _clientName = client;
+                return;
+            }
+            if (extended.ExtendedId != ExtensionProtocol.LocalUtMetadataId || _remoteUtMetadata is not { } remoteId)
+                return;
+
+            var request = ExtensionProtocol.ParseMetadata(extended.Payload);
+            if (request.Type != MetadataMessageType.Request)
+                return;
+            var info = owner._torrent.InfoBytes;
+            var offset = request.Piece * ExtensionProtocol.MetadataBlockSize;
+            if (info.Length == 0 || offset >= info.Length)
+            {
+                await SendAsync(connection, ExtensionProtocol.CreateMetadataReject(remoteId, request.Piece)).ConfigureAwait(false);
+                return;
+            }
+            var block = info.Span.Slice(offset, Math.Min(ExtensionProtocol.MetadataBlockSize, info.Length - offset));
+            await SendAsync(connection, ExtensionProtocol.CreateMetadataData(remoteId, request.Piece, info.Length, block))
+                .ConfigureAwait(false);
         }
 
         /// <summary>Trata uma mensagem. Devolve false quando a conexão não serve mais (dois seeds).</summary>
@@ -221,6 +260,14 @@ public sealed partial class TorrentDownloader
                     if (BothSeeds())
                         return false;
                     await UpdateInterestAsync(connection).ConfigureAwait(false);
+                    break;
+
+                case ExtendedMessage extended:
+                    await HandleExtendedAsync(connection, extended).ConfigureAwait(false);
+                    break;
+
+                case PortMessage port:
+                    owner.OnDhtPort(EndPoint.Address, port.Port);
                     break;
 
                 case ChokeMessage:

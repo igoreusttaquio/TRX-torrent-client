@@ -22,6 +22,8 @@ public enum PeerMessageId : byte
     Piece = 7,
     Cancel = 8,
     Port = 9,
+    /// <summary>Mensagens de extensão (BEP 10).</summary>
+    Extended = 20,
 }
 
 public sealed record KeepAliveMessage : PeerMessage;
@@ -37,6 +39,9 @@ public sealed record PortMessage(ushort Port) : PeerMessage;
 
 /// <summary>Um bloco de dados. <see cref="Block"/> pode ser um buffer alugado: copie antes de guardar.</summary>
 public sealed record PieceMessage(int PieceIndex, int Begin, ReadOnlyMemory<byte> Block) : PeerMessage;
+
+/// <summary>Mensagem de extensão (BEP 10): 0 é o handshake de extensões, os outros ids são combinados nele.</summary>
+public sealed record ExtendedMessage(byte ExtendedId, ReadOnlyMemory<byte> Payload) : PeerMessage;
 
 /// <summary>Mensagem de uma extensão que ainda não suportamos. É ignorada.</summary>
 public sealed record UnknownMessage(byte Id) : PeerMessage;

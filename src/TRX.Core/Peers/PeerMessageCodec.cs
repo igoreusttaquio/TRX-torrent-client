@@ -52,6 +52,13 @@ public static class PeerMessageCodec
                 BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(5), port.Port);
                 return bytes;
             }
+            case ExtendedMessage extended:
+            {
+                var bytes = Frame(PeerMessageId.Extended, 1 + extended.Payload.Length);
+                bytes[5] = extended.ExtendedId;
+                extended.Payload.Span.CopyTo(bytes.AsSpan(6));
+                return bytes;
+            }
             default:
                 throw new ArgumentException($"Mensagem não pode ser enviada: {message.GetType().Name}", nameof(message));
         }
@@ -94,6 +101,8 @@ public static class PeerMessageCodec
                 ReadInt(payload, 0), ReadInt(payload, 4), body.AsMemory(9)),
             PeerMessageId.Piece => throw new PeerProtocolException("Mensagem piece curta demais."),
             PeerMessageId.Port => new PortMessage(BinaryPrimitives.ReadUInt16BigEndian(Fixed(payload, 2, "port"))),
+            PeerMessageId.Extended when payload.Length >= 1 => new ExtendedMessage(payload[0], body.AsMemory(2)),
+            PeerMessageId.Extended => throw new PeerProtocolException("Mensagem de extensão vazia."),
             _ => new UnknownMessage(id),
         };
     }

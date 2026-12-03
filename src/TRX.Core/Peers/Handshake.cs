@@ -9,7 +9,22 @@ public sealed record Handshake(InfoHash InfoHash, byte[] PeerId, byte[] Reserved
     public const int Length = 68;
     private static readonly byte[] Protocol = Encoding.ASCII.GetBytes("BitTorrent protocol");
 
-    public Handshake(InfoHash infoHash, byte[] peerId) : this(infoHash, peerId, new byte[8]) { }
+    /// <summary>Handshake do TRX: anuncia o protocolo de extensões (BEP 10) e o DHT (BEP 5).</summary>
+    public Handshake(InfoHash infoHash, byte[] peerId) : this(infoHash, peerId, DefaultReserved()) { }
+
+    /// <summary>O peer fala o protocolo de extensões (BEP 10): bit 0x10 do sexto byte reservado.</summary>
+    public bool SupportsExtensions => (Reserved[5] & 0x10) != 0;
+
+    /// <summary>O peer tem um nó DHT (BEP 5): último bit reservado.</summary>
+    public bool SupportsDht => (Reserved[7] & 0x01) != 0;
+
+    private static byte[] DefaultReserved()
+    {
+        var reserved = new byte[8];
+        reserved[5] = 0x10;
+        reserved[7] = 0x01;
+        return reserved;
+    }
 
     public byte[] ToBytes()
     {

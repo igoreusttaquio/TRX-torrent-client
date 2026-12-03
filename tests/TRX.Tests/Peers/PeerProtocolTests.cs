@@ -88,7 +88,7 @@ public class PeerProtocolTests
 
     [Fact]
     public void Id_desconhecido_vira_UnknownMessage()
-        => Assert.Equal(new UnknownMessage(20), PeerMessageCodec.Decode([20, 0, 1]));
+        => Assert.Equal(new UnknownMessage(21), PeerMessageCodec.Decode([21, 0, 1]));
 
     [Theory]
     [InlineData(new byte[] { 4, 0, 0 })] // have curto

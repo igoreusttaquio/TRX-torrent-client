@@ -23,11 +23,11 @@ public class UploadTests
         PeerRetryDelay = TimeSpan.FromMilliseconds(200),
     };
 
-    private static TestTorrent Torrent() => TestTorrent.Create(32 * 1024,
+    internal static TestTorrent Torrent() => TestTorrent.Create(32 * 1024,
         ("video.mkv", 300_000), ("extras/leia.txt", 1_234));
 
     /// <summary>Um TRX completo semeando, escutando em loopback.</summary>
-    private sealed class SeedingTrx : IAsyncDisposable
+    internal sealed class SeedingTrx : IAsyncDisposable
     {
         private readonly CancellationTokenSource _cts = new();
         private readonly Task _run;
@@ -58,7 +58,7 @@ public class UploadTests
         }
     }
 
-    private static async Task WaitAsync(Func<bool> condition, int seconds = 20)
+    internal static async Task WaitAsync(Func<bool> condition, int seconds = 20)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!condition())
@@ -99,6 +99,8 @@ public class UploadTests
             seed.EndPoint, torrent.Metainfo.InfoHash, PeerId.Generate(), TimeSpan.FromSeconds(5), CancellationToken.None);
         var bitfield = Assert.IsType<BitfieldMessage>(await client.ReceiveAsync(CancellationToken.None));
         Assert.True(Bitfield.FromBytes(bitfield.Bytes, torrent.Metainfo.PieceCount).AllSet);
+        // O nosso handshake anuncia extensões, então o TRX responde com o dele (BEP 10).
+        Assert.IsType<ExtendedMessage>(await client.ReceiveAsync(CancellationToken.None));
 
         // Sem interested, o pedido é ignorado.
         await client.SendAsync(new RequestMessage(0, 0, 16_384), CancellationToken.None);

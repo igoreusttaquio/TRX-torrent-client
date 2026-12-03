@@ -308,7 +308,12 @@ public partial class TrackerRowViewModel(string url) : ViewModelBase
         IsWorking = info.State == TrackerState.Working;
         IsError = info.State == TrackerState.Error;
         IsIdle = !IsWorking && !IsError;
-        Message = info.Message ?? (info.State == TrackerState.Waiting ? "Usado se o tracker atual falhar ou der poucos peers" : null);
+        var isDht = Url == TorrentDownloader.DhtName;
+        if (isDht && info.State == TrackerState.Waiting)
+            StatusText = "Procurando";
+        Message = info.Message ?? (info.State != TrackerState.Waiting ? null
+            : isDht ? "Rede distribuída: acha peers sem tracker"
+            : "Usado se o tracker atual falhar ou der poucos peers");
         Seeds = info.Seeders?.ToString() ?? "—";
         Leechers = info.Leechers?.ToString() ?? "—";
         PeersReceived = info.State == TrackerState.Working ? info.PeersReceived.ToString() : "—";

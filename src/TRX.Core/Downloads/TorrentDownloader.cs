@@ -18,6 +18,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
     private readonly DownloadOptions _options;
     private readonly HttpTrackerClient? _tracker;
     private readonly PeerListener? _listener;
+    private readonly Dht.DhtNode? _dht;
     private readonly TorrentStorage _storage;
     private readonly byte[] _peerId = PeerId.Generate();
     private readonly object _gate = new();
@@ -43,11 +44,15 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
     private readonly Dictionary<string, TrackerInfo> _trackers = [];
 
     public TorrentDownloader(TorrentMetainfo torrent, string downloadDirectory, DownloadOptions? options = null,
-        HttpClient? httpClient = null, PeerListener? listener = null)
+        HttpClient? httpClient = null, PeerListener? listener = null, Dht.DhtNode? dht = null)
     {
         _torrent = torrent;
         _options = options ?? new DownloadOptions();
         _listener = listener;
+        // Torrents privados (BEP 27) só usam o tracker.
+        _dht = torrent.IsPrivate ? null : dht;
+        if (_dht is not null)
+            _trackers[DhtName] = new TrackerInfo(DhtName, TrackerState.Waiting, null, null, null, 0, null);
         _storage = new TorrentStorage(torrent, downloadDirectory);
         foreach (var url in torrent.Trackers.SelectMany(tier => tier).Distinct())
         {
@@ -138,11 +143,13 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         }
     }
 
-    private void SetTracker(Uri url, Func<TrackerInfo, TrackerInfo> update)
+    private void SetTracker(Uri url, Func<TrackerInfo, TrackerInfo> update) => SetTracker(url.ToString(), update);
+
+    private void SetTracker(string key, Func<TrackerInfo, TrackerInfo> update)
     {
         lock (_gate)
-            if (_trackers.TryGetValue(url.ToString(), out var info))
-                _trackers[url.ToString()] = update(info);
+            if (_trackers.TryGetValue(key, out var info))
+                _trackers[key] = update(info);
     }
 
     /// <summary>
@@ -189,6 +196,8 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
             if (_tracker is not null)
                 background.Add(TrackerLoopAsync(token));
             background.Add(PeerLoopAsync(token));
+            if (_dht is not null)
+                background.Add(DhtLoopAsync(token));
 
             await _completed.Task.WaitAsync(token).ConfigureAwait(false);
             lock (_gate)
@@ -293,6 +302,42 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 SetTracker(url, t => t with { State = TrackerState.Error, Message = e.Message, NextAnnounce = null });
                 nextAnnounce = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(attempt % urls.Count == 0 ? 30 : 2);
             }
+        }
+    }
+
+    /// <summary>Nome da linha do DHT na lista de trackers.</summary>
+    public const string DhtName = "DHT";
+
+    /// <summary>Procura peers no DHT e se anuncia lá; com poucos peers, procura mais vezes.</summary>
+    private async Task DhtLoopAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    var peers = await _dht!.FindPeersAsync(_torrent.InfoHash, AnnouncedPort, token).ConfigureAwait(false);
+                    AddPeers(peers);
+                    var nodes = _dht.NodeCount;
+                    SetTracker(DhtName, t => t with
+                    {
+                        State = nodes > 0 ? TrackerState.Working : TrackerState.Error,
+                        Message = nodes > 0 ? $"{nodes} nós na tabela" : "Sem resposta da rede DHT",
+                        PeersReceived = peers.Count,
+                    });
+                }
+                catch (Exception e) when (e is System.Net.Sockets.SocketException or ObjectDisposedException)
+                {
+                }
+                var few = GetStatus().KnownPeers < 10;
+                var wait = few ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(15);
+                SetTracker(DhtName, t => t with { NextAnnounce = DateTimeOffset.UtcNow + wait });
+                await Task.Delay(few ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(15), token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -485,6 +530,9 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         OnPieceVerified(piece);
         return true;
     }
+
+    /// <summary>Um peer avisou a porta do nó DHT dele (mensagem PORT).</summary>
+    private void OnDhtPort(IPAddress address, ushort port) => _dht?.AddNode(new IPEndPoint(address, port));
 
     /// <summary>Gancho para quem espera pedaços (streaming).</summary>
     partial void OnPieceVerified(int piece);

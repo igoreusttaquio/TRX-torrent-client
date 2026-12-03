@@ -13,6 +13,7 @@ public sealed class ManagedDownload
     private readonly DownloadOptions _options;
     private readonly HttpClient? _httpClient;
     private readonly PeerListener? _listener;
+    private readonly Dht.DhtNode? _dht;
     private readonly List<IPEndPoint> _extraPeers = [];
     private readonly object _gate = new();
 
@@ -28,8 +29,9 @@ public sealed class ManagedDownload
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
         DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
-        long knownVerifiedBytes, bool completed, long uploaded = 0, long downloaded = 0)
+        long knownVerifiedBytes, bool completed, long uploaded = 0, long downloaded = 0, Dht.DhtNode? dht = null)
     {
+        _dht = dht;
         _uploadedBefore = uploaded;
         _downloadedBefore = downloaded;
         Torrent = torrent;
@@ -171,7 +173,7 @@ public sealed class ManagedDownload
                 return;
             Error = null;
             _cts = new CancellationTokenSource();
-            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener);
+            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener, _dht);
             _downloader.AddPeers(_extraPeers);
             if (_streamingPosition is { } position)
                 _downloader.SetStreamingPosition(position.Offset, position.Limit);

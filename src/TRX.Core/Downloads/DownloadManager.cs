@@ -16,6 +16,7 @@ public sealed class DownloadManager : IAsyncDisposable
     private readonly string _dataDirectory;
     private readonly HttpClient? _httpClient;
     private readonly PeerListener? _listener;
+    private readonly Dht.DhtNode? _dht;
     private readonly DownloadOptions _options;
     private readonly List<ManagedDownload> _downloads = [];
     private readonly SemaphoreSlim _saveLock = new(1, 1);
@@ -24,8 +25,9 @@ public sealed class DownloadManager : IAsyncDisposable
 
     /// <param name="listener">Recebe conexões de outros peers (upload). Sem ele, só conectamos para fora.</param>
     public DownloadManager(string dataDirectory, HttpClient? httpClient, DownloadOptions? options = null,
-        PeerListener? listener = null)
+        PeerListener? listener = null, Dht.DhtNode? dht = null)
     {
+        _dht = dht;
         _dataDirectory = dataDirectory;
         _httpClient = httpClient;
         _listener = listener;
@@ -213,7 +215,7 @@ public sealed class DownloadManager : IAsyncDisposable
     {
         var download = new ManagedDownload(
             torrent, directory, addedAt, _options, _httpClient, _listener, have, verifiedBytes, completed,
-            uploaded, downloaded);
+            uploaded, downloaded, _dht);
         download.StateChanged += (_, _) => _ = SaveQuietlyAsync();
         lock (_gate)
             _downloads.Add(download);
