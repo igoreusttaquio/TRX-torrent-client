@@ -73,4 +73,10 @@ public sealed class WindowService(TopLevel topLevel) : IWindowService
         if (folder is not null && Directory.Exists(folder))
             await topLevel.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
     }
+
+    public async Task OpenUrlAsync(Uri url)
+    {
+        if (url.Scheme == Uri.UriSchemeHttps)
+            await topLevel.Launcher.LaunchUriAsync(url);
+    }
 }

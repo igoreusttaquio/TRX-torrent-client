@@ -1,496 +1,517 @@
-<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="using:TRX.App.Controls">
-
-    <Styles.Resources>
-        <FontFamily x:Key="HeadingFont">avares://TRX/Assets/Fonts#Space Grotesk</FontFamily>
-        <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, monospace</FontFamily>
-    </Styles.Resources>
-
-    <Style Selector="Window">
-        <Setter Property="Background" Value="{DynamicResource TrxWindowBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxTextBrush}" />
-    </Style>
-
-    <!-- ===== Texto ===== -->
-    <Style Selector="TextBlock.heading">
-        <Setter Property="FontFamily" Value="{StaticResource HeadingFont}" />
-        <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="TextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
-        <Setter Property="FontSize" Value="12.5" />
-    </Style>
-    <Style Selector="TextBlock.label">
-        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="0.8" />
-    </Style>
-    <Style Selector="TextBlock.mono">
-        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
-        <Setter Property="FontSize" Value="12" />
-    </Style>
-    <Style Selector="TextBlock.down">
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-    <Style Selector="TextBlock.up">
-        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
-    </Style>
-
-    <!-- ===== Botões ===== -->
-    <Style Selector="Button.primary">
-        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="Foreground" Value="#062B27" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="16,10" />
-    </Style>
-    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="#3DD8C6" />
-        <Setter Property="Foreground" Value="#062B27" />
-    </Style>
-    <Style Selector="Button.primary:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="#0FA898" />
-        <Setter Property="Foreground" Value="#062B27" />
-    </Style>
-
-    <Style Selector="Button.secondary">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxSecondaryBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSecondaryTextBrush}" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="FontSize" Value="12.5" />
-    </Style>
-    <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxBorderHoverBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-
-    <!-- Assistir: contorno em Current -->
-    <Style Selector="Button.watch">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="11,6" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.watch:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="#1A14C8B4" />
-        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-
-    <!-- Botões só com ícone -->
-    <Style Selector="Button.icon">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="34" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-    <Style Selector="Button.icon.small">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="Height" Value="28" />
-    </Style>
-
-    <!-- Botão de ligar e desligar só com ícone (modo lento) -->
-    <Style Selector="ToggleButton.icon">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Width" Value="30" />
-        <Setter Property="Height" Value="30" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
-    </Style>
-    <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-
-    <!-- Dias da semana no horário -->
-    <Style Selector="ToggleButton.day">
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="34" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="17" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Background" Value="{DynamicResource TrxTrackBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="ToggleButton.day:checked /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-
-    <!-- Painel que abre ao lado (limites de velocidade) -->
-    <Style Selector="FlyoutPresenter.panel">
-        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="20,18" />
-        <Setter Property="MaxWidth" Value="420" />
-        <Setter Property="MaxHeight" Value="760" />
-    </Style>
-    <Style Selector="NumericUpDown.limit">
-        <Setter Property="Minimum" Value="0" />
-        <Setter Property="Maximum" Value="10000000" />
-        <Setter Property="Increment" Value="100" />
-        <Setter Property="FormatString" Value="0" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="CornerRadius" Value="8" />
-    </Style>
-    <Style Selector="TextBlock.slow">
-        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-
-    <!-- Filtros da barra lateral -->
-    <Style Selector="Button.filter">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Height" Value="38" />
-        <Setter Property="Padding" Value="10,0" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="FontSize" Value="13.5" />
-        <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <Style Selector="Button.filter:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-    <Style Selector="Button.filter.active">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-    <Style Selector="Button.filter.active:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-    </Style>
-
-    <!-- ===== Campos ===== -->
-    <Style Selector="TextBox.search">
-        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Height" Value="38" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="13.5" />
-    </Style>
-    <Style Selector="TextBox.search:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxBorderHoverBrush}" />
-    </Style>
-    <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="ComboBox.sort">
-        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Height" Value="38" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="MinWidth" Value="200" />
-    </Style>
-
-    <!-- ===== Lista de downloads ===== -->
-    <Style Selector="ListBox.downloads">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="24,14,24,6" />
-    </Style>
-    <Style Selector="ListBox.downloads ListBoxItem">
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,0,8" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.downloads ListBoxItem /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.downloads ListBoxItem:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.downloads ListBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="Border.card">
-        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="16,14" />
-    </Style>
-    <Style Selector="ListBoxItem:pointerover Border.card">
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxCardHoverBorderBrush}" />
-    </Style>
-    <Style Selector="ListBoxItem:selected Border.card">
-        <Setter Property="Background" Value="{DynamicResource TrxSelectedBrush}" />
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:TRX.App.Controls">
+
+    <Styles.Resources>
+        <FontFamily x:Key="HeadingFont">avares://TRX/Assets/Fonts#Space Grotesk</FontFamily>
+        <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, monospace</FontFamily>
+    </Styles.Resources>
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource TrxWindowBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxTextBrush}" />
+    </Style>
+
+    <!-- ===== Texto ===== -->
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontFamily" Value="{StaticResource HeadingFont}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.down">
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.up">
+        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
+    </Style>
+
+    <!-- ===== Botões ===== -->
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="Foreground" Value="#062B27" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16,10" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#3DD8C6" />
+        <Setter Property="Foreground" Value="#062B27" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#0FA898" />
+        <Setter Property="Foreground" Value="#062B27" />
+    </Style>
+
+    <Style Selector="Button.secondary">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxSecondaryBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSecondaryTextBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+    <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxBorderHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+
+    <!-- Assistir: contorno em Current -->
+    <Style Selector="Button.watch">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.watch:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#1A14C8B4" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+
+    <!-- Botões só com ícone -->
+    <Style Selector="Button.icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+    <Style Selector="Button.icon.small">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+    </Style>
+
+    <!-- Botão de ligar e desligar só com ícone (modo lento) -->
+    <Style Selector="ToggleButton.icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
+    <!-- Dias da semana no horário -->
+    <Style Selector="ToggleButton.day">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.day:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
+    <!-- Painel que abre ao lado (limites de velocidade) -->
+    <Style Selector="FlyoutPresenter.panel">
+        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="MaxWidth" Value="420" />
+        <Setter Property="MaxHeight" Value="760" />
+    </Style>
+    <Style Selector="NumericUpDown.limit">
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="10000000" />
+        <Setter Property="Increment" Value="100" />
+        <Setter Property="FormatString" Value="0" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TextBlock.slow">
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
+    <!-- Filtros da barra lateral -->
+    <Style Selector="Button.filter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.filter:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+    <Style Selector="Button.filter.active">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+    <Style Selector="Button.filter.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+    </Style>
+
+    <!-- ===== Campos ===== -->
+    <Style Selector="TextBox.search">
+        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="13.5" />
+    </Style>
+    <Style Selector="TextBox.search:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxBorderHoverBrush}" />
+    </Style>
+    <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ComboBox.sort">
+        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinWidth" Value="200" />
+    </Style>
+
+    <!-- ===== Lista de downloads ===== -->
+    <Style Selector="ListBox.downloads">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="24,14,24,6" />
+    </Style>
+    <Style Selector="ListBox.downloads ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.downloads ListBoxItem /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.downloads ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.downloads ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- Cartão de versão nova: borda na cor da marca. -->
+    <Style Selector="Border.card.update">
         <Setter Property="BorderBrush" Value="{DynamicResource TrxSelectedBorderBrush}" />
     </Style>
-
-    <!-- Ícone do tipo de arquivo -->
-    <Style Selector="Border.tile">
-        <Setter Property="Width" Value="44" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Background" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource TrxSoftBrush}" />
-    </Style>
-    <Style Selector="Border.tile.down">
-        <Setter Property="Background" Value="{DynamicResource TrxDownBackBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-    <Style Selector="Border.tile.seed">
-        <Setter Property="Background" Value="{DynamicResource TrxUpBackBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{StaticResource TrxSparkBrush}" />
-    </Style>
-
-    <!-- Etiqueta TOCANDO -->
-    <Style Selector="Border.chip">
-        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="7,2" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.chip TextBlock">
-        <Setter Property="Foreground" Value="#0B2E2A" />
-        <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-
-    <!-- Selo de arquivos que executam código -->
-    <Style Selector="Border.chip.risk">
-        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthSlowLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-    <Style Selector="Border.chip.risk TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-    <Style Selector="Border.chip.risk.danger">
-        <Setter Property="Background" Value="{DynamicResource TrxErrorBackBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthRiskLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-    <Style Selector="Border.chip.risk.danger TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-
-    <!-- Nota de saúde -->
-    <Style Selector="Border.health">
-        <Setter Property="CornerRadius" Value="20" />
-        <Setter Property="Padding" Value="9,2" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.health.fast">
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthFastLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthFastBrush}" />
-    </Style>
-    <Style Selector="Border.health.good">
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthGoodLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthGoodBrush}" />
-    </Style>
-    <Style Selector="Border.health.slow">
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthSlowLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthSlowBrush}" />
-    </Style>
-    <Style Selector="Border.health.risk">
-        <Setter Property="BorderBrush" Value="{DynamicResource HealthRiskLineBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-
-    <!-- Texto do estado no card -->
-    <Style Selector="TextBlock.state">
+    <Style Selector="Button.has-update TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TrxCurrentLightBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
     </Style>
-    <Style Selector="TextBlock.state.down">
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    <Style Selector="Button.has-update c|LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource TrxCurrentLightBrush}" />
     </Style>
-    <Style Selector="TextBlock.state.seed">
-        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
-    </Style>
-    <Style Selector="TextBlock.state.failed">
-        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-
-    <!-- Barras de progresso -->
-    <Style Selector="ProgressBar.download">
-        <Setter Property="Height" Value="6" />
-        <Setter Property="MinHeight" Value="6" />
-        <Setter Property="CornerRadius" Value="3" />
-        <Setter Property="Background" Value="{DynamicResource TrxTrackBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-    <Style Selector="ProgressBar.download.thin">
-        <Setter Property="Height" Value="5" />
-        <Setter Property="MinHeight" Value="5" />
-    </Style>
-    <Style Selector="ProgressBar.download.paused">
-        <Setter Property="Foreground" Value="{StaticResource TrxSlateBrush}" />
-    </Style>
-    <Style Selector="ProgressBar.download.done">
-        <Setter Property="Foreground" Value="{DynamicResource TrxDoneBrush}" />
-    </Style>
-    <Style Selector="ProgressBar.download.seeding">
-        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
-    </Style>
-    <Style Selector="ProgressBar.download.failed">
-        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-    <Style Selector="ProgressBar.download.peer">
-        <Setter Property="Foreground" Value="{StaticResource TrxSlateBrush}" />
+    <Style Selector="c|LucideIcon.spin">
+        <Setter Property="RenderTransform"><RotateTransform /></Setter>
+        <Style.Animations>
+            <Animation Duration="0:0:1" IterationCount="Infinite">
+                <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
     </Style>
 
-    <!-- ===== Moldura: barra lateral e conteúdo como painéis soltos ===== -->
-    <Style Selector="Border.shell">
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="ClipToBounds" Value="True" />
-    </Style>
-    <Style Selector="Border.shell.side">
-        <Setter Property="Background" Value="{DynamicResource TrxDeepBrush}" />
-    </Style>
-    <Style Selector="Border.shell.content">
-        <Setter Property="Background" Value="{DynamicResource TrxInkBrush}" />
-    </Style>
-
-    <!-- Seletor de tema no rodapé -->
-    <Style Selector="Border.segment">
-        <Setter Property="Background" Value="{DynamicResource TrxDeepBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="2" />
-    </Style>
-    <Style Selector="Button.seg">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="Height" Value="22" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.seg:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-    <Style Selector="Button.seg.active /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-
-    <!-- ===== Painéis ===== -->
-    <Style Selector="Border.panel">
-        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-    </Style>
-    <Style Selector="Border.box">
-        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="14" />
-    </Style>
-
-    <!-- Abas do painel de detalhes -->
-    <Style Selector="TabControl.details">
-        <Setter Property="Padding" Value="0" />
-    </Style>
-    <Style Selector="TabControl.details /template/ ItemsPresenter#PART_ItemsPresenter">
-        <Setter Property="Margin" Value="12,6,12,0" />
-    </Style>
-    <Style Selector="TabControl.details TabItem">
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
-    </Style>
-    <Style Selector="TabControl.details TabItem:selected">
-        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
-    </Style>
-    <Style Selector="TabControl.details TabItem:selected /template/ Border#PART_SelectedPipe">
-        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
-    </Style>
-
-    <!-- Tabelas (peers, arquivos, trackers) -->
-    <Style Selector="TextBlock.th">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="0.6" />
-        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.thead">
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="12,8" />
-    </Style>
-    <Style Selector="Border.tr">
-        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="12,8" />
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="Border.tr:pointerover">
-        <Setter Property="Background" Value="{DynamicResource TrxRowHoverBrush}" />
-    </Style>
-    <Style Selector="Border.tr TextBlock">
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
-    <!-- Bolinha de status (trackers) -->
-    <Style Selector="Ellipse.dot">
-        <Setter Property="Width" Value="7" />
-        <Setter Property="Height" Value="7" />
-        <Setter Property="Fill" Value="{StaticResource TrxSlateBrush}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Ellipse.dot.ok">
-        <Setter Property="Fill" Value="{DynamicResource HealthFastBrush}" />
-    </Style>
-    <Style Selector="Ellipse.dot.error">
-        <Setter Property="Fill" Value="{DynamicResource HealthRiskBrush}" />
-    </Style>
-
-    <Style Selector="GridSplitter.details">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Height" Value="8" />
-    </Style>
-</Styles>
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource TrxCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Border.card">
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxCardHoverBorderBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.card">
+        <Setter Property="Background" Value="{DynamicResource TrxSelectedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxSelectedBorderBrush}" />
+    </Style>
+
+    <!-- Ícone do tipo de arquivo -->
+    <Style Selector="Border.tile">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource TrxSoftBrush}" />
+    </Style>
+    <Style Selector="Border.tile.down">
+        <Setter Property="Background" Value="{DynamicResource TrxDownBackBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+    <Style Selector="Border.tile.seed">
+        <Setter Property="Background" Value="{DynamicResource TrxUpBackBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource TrxSparkBrush}" />
+    </Style>
+
+    <!-- Etiqueta TOCANDO -->
+    <Style Selector="Border.chip">
+        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip TextBlock">
+        <Setter Property="Foreground" Value="#0B2E2A" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- Selo de arquivos que executam código -->
+    <Style Selector="Border.chip.risk">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthSlowLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk.danger">
+        <Setter Property="Background" Value="{DynamicResource TrxErrorBackBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthRiskLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk.danger TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+
+    <!-- Nota de saúde -->
+    <Style Selector="Border.health">
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Padding" Value="9,2" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.health.fast">
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthFastLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthFastBrush}" />
+    </Style>
+    <Style Selector="Border.health.good">
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthGoodLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthGoodBrush}" />
+    </Style>
+    <Style Selector="Border.health.slow">
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthSlowLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+    <Style Selector="Border.health.risk">
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthRiskLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+
+    <!-- Texto do estado no card -->
+    <Style Selector="TextBlock.state">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+    </Style>
+    <Style Selector="TextBlock.state.down">
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.state.seed">
+        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.state.failed">
+        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+
+    <!-- Barras de progresso -->
+    <Style Selector="ProgressBar.download">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="MinHeight" Value="6" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Background" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.thin">
+        <Setter Property="Height" Value="5" />
+        <Setter Property="MinHeight" Value="5" />
+    </Style>
+    <Style Selector="ProgressBar.download.paused">
+        <Setter Property="Foreground" Value="{StaticResource TrxSlateBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.done">
+        <Setter Property="Foreground" Value="{DynamicResource TrxDoneBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.seeding">
+        <Setter Property="Foreground" Value="{StaticResource TrxSparkBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.failed">
+        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download.peer">
+        <Setter Property="Foreground" Value="{StaticResource TrxSlateBrush}" />
+    </Style>
+
+    <!-- ===== Moldura: barra lateral e conteúdo como painéis soltos ===== -->
+    <Style Selector="Border.shell">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.shell.side">
+        <Setter Property="Background" Value="{DynamicResource TrxDeepBrush}" />
+    </Style>
+    <Style Selector="Border.shell.content">
+        <Setter Property="Background" Value="{DynamicResource TrxInkBrush}" />
+    </Style>
+
+    <!-- Seletor de tema no rodapé -->
+    <Style Selector="Border.segment">
+        <Setter Property="Background" Value="{DynamicResource TrxDeepBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="Button.seg">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.seg:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+    <Style Selector="Button.seg.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxNightBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+
+    <!-- ===== Painéis ===== -->
+    <Style Selector="Border.panel">
+        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="Border.box">
+        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <!-- Abas do painel de detalhes -->
+    <Style Selector="TabControl.details">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabControl.details /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="12,6,12,0" />
+    </Style>
+    <Style Selector="TabControl.details TabItem">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+    </Style>
+    <Style Selector="TabControl.details TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+    </Style>
+    <Style Selector="TabControl.details TabItem:selected /template/ Border#PART_SelectedPipe">
+        <Setter Property="Background" Value="{StaticResource TrxCurrentBrush}" />
+    </Style>
+
+    <!-- Tabelas (peers, arquivos, trackers) -->
+    <Style Selector="TextBlock.th">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.6" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.thead">
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.tr">
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.tr:pointerover">
+        <Setter Property="Background" Value="{DynamicResource TrxRowHoverBrush}" />
+    </Style>
+    <Style Selector="Border.tr TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- Bolinha de status (trackers) -->
+    <Style Selector="Ellipse.dot">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="Height" Value="7" />
+        <Setter Property="Fill" Value="{StaticResource TrxSlateBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Ellipse.dot.ok">
+        <Setter Property="Fill" Value="{DynamicResource HealthFastBrush}" />
+    </Style>
+    <Style Selector="Ellipse.dot.error">
+        <Setter Property="Fill" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+
+    <Style Selector="GridSplitter.details">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Height" Value="8" />
+    </Style>
+</Styles>

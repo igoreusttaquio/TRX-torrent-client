@@ -30,9 +30,10 @@ public partial class MainViewModel : ViewModelBase
     private long _sessionUp;
 
     public MainViewModel(DownloadManager manager, IWindowService window, PeerListener? listener = null,
-        TRX.Core.Dht.DhtNode? dht = null)
+        TRX.Core.Dht.DhtNode? dht = null, UpdateService? updates = null)
     {
         _dht = dht;
+        Update = updates is null ? null : new UpdateViewModel(updates, url => window.OpenUrlAsync(url));
         _manager = manager;
         _window = window;
         _listener = listener;
@@ -81,6 +82,9 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<MagnetItemViewModel> Magnets { get; } = [];
     public IReadOnlyList<FilterViewModel> Filters { get; }
     public BandwidthViewModel Bandwidth { get; }
+
+    /// <summary>Versão nova no GitHub (null nos testes, sem atualizador).</summary>
+    public UpdateViewModel? Update { get; }
     public IReadOnlyList<string> SortOptions { get; } = ["Adicionados por último", "Nome", "Progresso", "Velocidade"];
 
     [ObservableProperty] public partial bool IsEmpty { get; set; } = true;
@@ -256,6 +260,7 @@ public partial class MainViewModel : ViewModelBase
             await _manager.LoadAsync();
             DownloadFolder = _manager.DefaultDownloadDirectory;
             Bandwidth.Reload();
+            Update?.Start();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

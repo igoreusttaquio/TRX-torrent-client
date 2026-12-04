@@ -21,6 +21,8 @@ public partial class App : Application
     private PeerListener? _listener;
     private TRX.Core.Dht.DhtNode? _dht;
     private bool _closing;
+    private string? _installer;
+    private System.Threading.Mutex? _runningMutex;
 
     /// <summary>
     /// Pasta de dados do app: lista de downloads e cópias dos .torrent.
@@ -52,7 +54,15 @@ public partial class App : Application
             _manager = new DownloadManager(DataDirectory, _http, listener: _listener, dht: _dht);
 
             var window = new MainWindow();
-            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener, _dht);
+            var updates = new UpdateService(_http, DataDirectory);
+            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener, _dht, updates);
+            updates.CloseForUpdateRequested += installer =>
+            {
+                // "Fechar e atualizar": fecha como sempre (grava tudo) e roda o instalador no fim.
+                _installer = installer;
+                window.Close();
+            };
+            PrepareForInstaller(desktop);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             // Fechar a janela principal fecha o app, mesmo com o player aberto.
@@ -99,7 +109,55 @@ public partial class App : Application
         finally
         {
             _http?.Dispose();
+            if (_installer is not null)
+                StartInstaller(_installer);
             window.Close();
         }
     }
+
+    private static void StartInstaller(string installer)
+    {
+        try
+        {
+            UpdateService.LaunchInstaller(installer);
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            // Usuário recusou o UAC ou o arquivo sumiu: o app só fecha; na próxima vez avisa de novo.
+            System.Diagnostics.Trace.WriteLine("Instalador não abriu: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// "Close for update" quando o instalador é aberto à mão com o app rodando:
+    /// - o mutex deixa o Inno Setup saber que o TRX está aberto (AppMutex);
+    /// - o Restart Manager do Windows pede para fechar; o app grava a lista e sai;
+    /// - RegisterApplicationRestart deixa o instalador abrir o TRX de novo no fim.
+    /// </summary>
+    private void PrepareForInstaller(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        _runningMutex = new System.Threading.Mutex(false, "TRX-Torrent-Running");
+        RegisterApplicationRestart(null, RestartNoCrash | RestartNoHang | RestartNoReboot);
+        desktop.ShutdownRequested += (_, _) =>
+        {
+            // O Windows (logoff ou instalador) está fechando o app: grava a lista antes, sem esperar a rede.
+            if (_closing || _manager is null)
+                return;
+            try
+            {
+                _manager.SaveAsync().Wait(TimeSpan.FromSeconds(5));
+            }
+            catch (AggregateException)
+            {
+                // Melhor sair do que travar o desligamento.
+            }
+        };
+    }
+
+    private const int RestartNoCrash = 1, RestartNoHang = 2, RestartNoReboot = 8;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int RegisterApplicationRestart(string? commandLine, int flags);
 }

@@ -19,4 +19,7 @@ public interface IWindowService
 
     /// <summary>O texto da área de transferência, ou null.</summary>
     Task<string?> PasteAsync();
+
+    /// <summary>Abre um endereço no navegador.</summary>
+    Task OpenUrlAsync(System.Uri url);
 }

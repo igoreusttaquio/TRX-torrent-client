@@ -24,7 +24,7 @@ public sealed record ReleaseInfo(
             foreach (var asset in list.EnumerateArray())
                 if (asset.GetProperty("name").GetString() is { } name
                     && Uri.TryCreate(asset.GetProperty("browser_download_url").GetString(), UriKind.Absolute, out var url)
-                    && url.Scheme == Uri.UriSchemeHttps)
+                    && (url.Scheme == Uri.UriSchemeHttps || url.IsLoopback)) // http só no próprio PC (testes)
                     assets.Add(new ReleaseAsset(name, url, asset.TryGetProperty("size", out var size) ? size.GetInt64() : 0));
 
         return new ReleaseInfo(

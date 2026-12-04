@@ -8,7 +8,14 @@
     <AssemblyName>TRX</AssemblyName>
     <Version>0.1.0</Version>
     <Product>TRX Torrent</Product>
+    <!-- Repositório do GitHub onde o app procura versões novas. A CI troca pelo repositório real. -->
+    <TrxRepository Condition="'$(TrxRepository)' == ''">igoreusttaquio/trx-torrent</TrxRepository>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="TrxRepository" Value="$(TrxRepository)" />
+  </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Models\" />
