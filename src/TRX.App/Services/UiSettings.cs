@@ -33,6 +33,12 @@ public static class UiSettings
     /// <summary>Vídeo preenche a janela (corta as bordas) em vez de caber inteiro.</summary>
     public static bool PlayerFill { get => _saved.PlayerFill; set { _saved.PlayerFill = value; Save(); } }
 
+    /// <summary>Fechar a janela manda o TRX para a bandeja (os downloads continuam). Sair é pelo menu da bandeja.</summary>
+    public static bool CloseToTray { get => _saved.CloseToTray; set { _saved.CloseToTray = value; Save(); } }
+
+    /// <summary>Já avisamos uma vez que o TRX continua rodando na bandeja.</summary>
+    public static bool TrayNoticeShown { get => _saved.TrayNoticeShown; set { _saved.TrayNoticeShown = value; Save(); } }
+
     /// <summary>Lê as preferências e aplica o tema. Chamado na abertura, antes da janela aparecer.</summary>
     public static void Load()
     {
@@ -83,5 +89,7 @@ public static class UiSettings
         public bool PlayerMaximized { get; set; }
         public bool PlayerSharpen { get; set; }
         public bool PlayerFill { get; set; }
+        public bool CloseToTray { get; set; } = true;
+        public bool TrayNoticeShown { get; set; }
     }
 }

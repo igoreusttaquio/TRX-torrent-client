@@ -1,0 +1,134 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TRX.App.ViewModels"
+        xmlns:c="using:TRX.App.Controls"
+        x:Class="TRX.App.Views.SummaryWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/trx.ico"
+        Title="TRX Torrent · resumo"
+        Width="380" SizeToContent="Height"
+        WindowDecorations="BorderOnly" CanResize="False" CanMaximize="False" CanMinimize="False"
+        ShowInTaskbar="False" Topmost="True"
+        Background="{DynamicResource TrxPanelBrush}">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding $parent[Window].Hide}" />
+    </Window.KeyBindings>
+
+    <StackPanel Margin="16,14,16,14" Spacing="12">
+        <!-- Cabeçalho -->
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <Image Source="/Assets/trx-simbolo.png" Width="26" Height="26" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="TRX Torrent" FontWeight="Bold" FontSize="14" />
+                <TextBlock Text="{Binding TrayStatus}" FontSize="12" Foreground="{DynamicResource TrxSoftBrush}" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="icon small" Click="OnHide" ToolTip.Tip="Esconder (Esc)"
+                    AutomationProperties.Name="Esconder o resumo" VerticalAlignment="Top">
+                <c:LucideIcon Data="{StaticResource IconX}" Width="15" Height="15" />
+            </Button>
+        </Grid>
+
+        <!-- Primeira vez na bandeja -->
+        <Border IsVisible="{Binding ShowTrayNotice}" CornerRadius="10" Padding="12,10"
+                Background="{DynamicResource TrxDownBackBrush}" BorderBrush="{DynamicResource HealthFastLineBrush}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*">
+                <c:LucideIcon Data="{StaticResource IconDownload}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0"
+                              Foreground="{DynamicResource TrxCurrentLightBrush}" />
+                <TextBlock Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap" FontSize="12.5">
+                    <Run Text="O TRX continua baixando aqui na bandeja." FontWeight="SemiBold" />
+                    <Run Text="Clique no ícone para ver este resumo. Para parar tudo, use Sair no menu do ícone (botão direito)." />
+                </TextBlock>
+            </Grid>
+        </Border>
+
+        <!-- Velocidade agora -->
+        <Border Background="{DynamicResource TrxWellBrush}" BorderBrush="{DynamicResource TrxLineBrush}" BorderThickness="1"
+                CornerRadius="10" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,52">
+                <Grid ColumnDefinitions="*,*" Margin="12,10,12,0">
+                    <StackPanel>
+                        <TextBlock Text="↓ Download" FontSize="11" Foreground="{DynamicResource TrxSoftBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding TotalDownText}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{DynamicResource TrxCurrentLightBrush}" />
+                            <TextBlock Text="{Binding TotalDownUnit}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource TrxCurrentLightBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="↑ Upload" FontSize="11" Foreground="{DynamicResource TrxSoftBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding TotalUpText}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{StaticResource TrxSparkBrush}" />
+                            <TextBlock Text="{Binding TotalUpUnit}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                       Foreground="{StaticResource TrxSparkBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <c:SpeedChart Grid.Row="1" Download="{Binding DownHistory}" Upload="{Binding UpHistory}" />
+            </Grid>
+        </Border>
+
+        <!-- Downloads -->
+        <StackPanel Spacing="2">
+            <TextBlock Text="DOWNLOADS" FontSize="10.5" FontWeight="SemiBold" LetterSpacing="1"
+                       Foreground="{DynamicResource TrxMutedBrush}" Margin="2,0,0,4" />
+            <TextBlock Text="Nenhum download. Abra o TRX para adicionar um .torrent ou link magnet."
+                       IsVisible="{Binding !HasDownloads}" TextWrapping="Wrap" FontSize="12.5"
+                       Foreground="{DynamicResource TrxSoftBrush}" Margin="2,4" />
+            <ItemsControl ItemsSource="{Binding TrayItems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DownloadItemViewModel">
+                        <Button Classes="summary-row" Click="OnOpenItem" Tag="{Binding}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Abrir {0}'}">
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12" FontWeight="SemiBold" Margin="10,0,0,0" />
+                                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="download thin" Margin="0,6,0,5"
+                                             Minimum="0" Maximum="100" Value="{Binding Progress}"
+                                             Classes.paused="{Binding IsPaused}" Classes.done="{Binding IsCompleted}"
+                                             Classes.seeding="{Binding IsSeeding}" Classes.failed="{Binding IsFailed}" />
+                                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" ItemSpacing="12">
+                                    <TextBlock Classes="muted state" Text="{Binding StatusText}" FontSize="11.5"
+                                               Classes.down="{Binding IsDownloading}" Classes.seed="{Binding IsSeeding}"
+                                               Classes.failed="{Binding IsFailed}" />
+                                    <TextBlock Classes="muted down" Text="{Binding DownText}" FontSize="11.5" IsVisible="{Binding IsRunning}" />
+                                    <TextBlock Classes="muted up" Text="{Binding UpText}" FontSize="11.5" IsVisible="{Binding IsRunning}" />
+                                    <TextBlock Classes="muted" Text="{Binding EtaText}" FontSize="11.5" IsVisible="{Binding IsDownloading}" />
+                                </WrapPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding TrayMoreText}" FontSize="11.5" Foreground="{DynamicResource TrxMutedBrush}" Margin="2,4,0,0"
+                       IsVisible="{Binding TrayMoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <!-- Ações -->
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,2,0,0">
+            <Button Classes="primary" Click="OnOpenMain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    AutomationProperties.Name="Abrir o TRX">
+                <TextBlock Text="Abrir o TRX" />
+            </Button>
+            <Button Grid.Column="1" Classes="icon" Margin="8,0,0,0" Command="{Binding PauseAllCommand}" IsVisible="{Binding AnyRunning}"
+                    ToolTip.Tip="Pausar tudo" AutomationProperties.Name="Pausar tudo">
+                <c:LucideIcon Data="{StaticResource IconPause}" />
+            </Button>
+            <Button Grid.Column="1" Classes="icon" Margin="8,0,0,0" Command="{Binding ResumeAllCommand}"
+                    IsVisible="{Binding !AnyRunning}" IsEnabled="{Binding HasDownloads}"
+                    ToolTip.Tip="Retomar tudo" AutomationProperties.Name="Retomar tudo">
+                <c:LucideIcon Data="{StaticResource IconPlay}" />
+            </Button>
+            <ToggleButton Grid.Column="2" Classes="icon" Margin="4,0,0,0" IsChecked="{Binding Bandwidth.IsAltActive, Mode=OneWay}"
+                          Command="{Binding Bandwidth.ToggleAltCommand}"
+                          ToolTip.Tip="Modo lento: liga ou desliga os limites alternativos" AutomationProperties.Name="Modo lento">
+                <c:LucideIcon Data="{StaticResource IconSnail}" />
+            </ToggleButton>
+            <Button Grid.Column="3" Classes="icon" Margin="4,0,0,0" Click="OnExit"
+                    ToolTip.Tip="Sair do TRX (para os downloads)" AutomationProperties.Name="Sair do TRX">
+                <c:LucideIcon Data="{StaticResource IconX}" Foreground="{DynamicResource HealthRiskBrush}" />
+            </Button>
+        </Grid>
+    </StackPanel>
+</Window>

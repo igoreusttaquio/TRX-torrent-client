@@ -45,6 +45,8 @@ placar de saúde para cada torrent e atualização assinada.
 | **Assista enquanto baixa** | O TRX baixa primeiro o começo do vídeo e abre o player assim que dá para tocar. Avance para qualquer ponto e ele busca aquele trecho na hora. |
 | **Links magnet, sem tracker** | Cole um link e pronto: a rede DHT acha quem tem o arquivo mesmo quando o link não traz tracker. |
 | **Saúde de cada torrent** | Um placar diz se o torrent vai **rápido**, **bom**, **lento** ou se corre risco de nunca terminar. |
+| **Escolha o que baixar** | Marque só os arquivos que quer. Num torrent suspeito, os programas já vêm desmarcados e nem chegam ao disco. |
+| **Fica na bandeja** | Fechar a janela deixa o TRX baixando ao lado do relógio. Um clique no ícone mostra um resumo com velocidade e progresso. |
 | **Limite por horário** | Limites de download e upload, e um modo lento que liga sozinho no horário e nos dias marcados, ou com um clique. |
 | **Detalhes de verdade** | Mapa de pedaços, peers e o programa que cada um usa, trackers e o gráfico de velocidade dos últimos minutos. |
 | **Claro ou escuro** | Segue o tema do sistema ou o que você escolher. |

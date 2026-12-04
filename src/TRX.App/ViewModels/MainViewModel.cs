@@ -83,6 +83,17 @@ public partial class MainViewModel : ViewModelBase
     public IReadOnlyList<FilterViewModel> Filters { get; }
     public BandwidthViewModel Bandwidth { get; }
 
+    /// <summary>Todos os downloads, sem filtro nem busca (para o resumo da bandeja).</summary>
+    public IReadOnlyList<DownloadItemViewModel> AllItems => _all;
+
+    /// <summary>Adiciona .torrent e magnets que chegaram de outra abertura do TRX.</summary>
+    public async Task AddFromArgumentsAsync(IReadOnlyList<string> args)
+    {
+        foreach (var magnet in args.Where(MagnetLink.LooksLikeMagnet))
+            await TryAddMagnetAsync(magnet);
+        await AddFilesAsync(args.Where(a => a.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)));
+    }
+
     /// <summary>Versão nova no GitHub (null nos testes, sem atualizador).</summary>
     public UpdateViewModel? Update { get; }
     public IReadOnlyList<string> SortOptions { get; } = ["Adicionados por último", "Nome", "Progresso", "Velocidade"];
@@ -102,6 +113,16 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string TotalUpUnit { get; set; } = "B/s";
     [ObservableProperty] public partial double[] DownHistory { get; set; } = [];
     [ObservableProperty] public partial double[] UpHistory { get; set; } = [];
+
+    // Resumo da bandeja
+    [ObservableProperty] public partial DownloadItemViewModel[] TrayItems { get; set; } = [];
+    [ObservableProperty] public partial string TrayStatus { get; set; } = "";
+    [ObservableProperty] public partial string TrayMoreText { get; set; } = "";
+    [ObservableProperty] public partial string TrayTooltip { get; set; } = "TRX Torrent";
+    [ObservableProperty] public partial bool AnyRunning { get; set; }
+    [ObservableProperty] public partial bool HasDownloads { get; set; }
+    /// <summary>Aviso de primeira vez no resumo: o TRX continua rodando na bandeja.</summary>
+    [ObservableProperty] public partial bool ShowTrayNotice { get; set; }
     [ObservableProperty] public partial string SessionText { get; set; } = "";
 
     [ObservableProperty] public partial string PortText { get; set; } = "";
@@ -393,6 +414,7 @@ public partial class MainViewModel : ViewModelBase
         SessionText = $"↓ {Format.Bytes(_sessionDown)}   ↑ {Format.Bytes(_sessionUp)}";
         FooterDown = "↓ " + Format.Speed(down);
         FooterUp = "↑ " + Format.Speed(up);
+        RefreshTray(down, up);
 
         IsListening = _listener?.Port is > 0;
         PortText = IsListening ? $"Recebendo conexões na porta {_listener!.Port}" : "Sem porta de entrada";
@@ -400,6 +422,32 @@ public partial class MainViewModel : ViewModelBase
         ConnectionsText = connections == 1 ? "1 conexão" : $"{connections} conexões";
         DiskText = FreeSpace(DownloadFolder);
         DhtText = _dht is null ? "" : _dht.NodeCount == 0 ? "DHT conectando" : $"DHT {Format.Count(_dht.NodeCount)} nós";
+    }
+
+    private const int TrayLimit = 5;
+
+    /// <summary>Os downloads que importam primeiro (baixando, depois semeando, depois o resto) e a dica do ícone.</summary>
+    private void RefreshTray(double down, double up)
+    {
+        static int Rank(DownloadItemViewModel i) => i.IsDownloading || i.IsChecking ? 0 : i.IsSeeding ? 1 : i.IsFailed ? 2 : i.IsPaused ? 3 : 4;
+        var ordered = _all.OrderBy(Rank).ThenByDescending(i => i.Speed + i.UploadSpeed).ToList();
+        var shown = ordered.Take(TrayLimit).ToArray();
+        if (!shown.SequenceEqual(TrayItems))
+            TrayItems = shown;
+        TrayMoreText = ordered.Count > TrayLimit ? $"+ {ordered.Count - TrayLimit} na janela principal" : "";
+        HasDownloads = ordered.Count > 0;
+        AnyRunning = _all.Any(i => i.IsRunning);
+
+        var downloading = _all.Count(i => i.IsDownloading || i.IsChecking);
+        var seeding = _all.Count(i => i.IsSeeding);
+        var parts = new List<string>();
+        if (downloading > 0)
+            parts.Add(downloading == 1 ? "1 baixando" : $"{downloading} baixando");
+        if (seeding > 0)
+            parts.Add(seeding == 1 ? "1 semeando" : $"{seeding} semeando");
+        TrayStatus = parts.Count > 0 ? string.Join(" · ", parts)
+            : _all.Count == 0 ? "Nenhum download" : "Nada baixando agora";
+        TrayTooltip = $"TRX Torrent · {TrayStatus}" + Environment.NewLine + $"↓ {Format.Speed(down)}   ↑ {Format.Speed(up)}";
     }
 
     private static (string Value, string Unit) SplitSpeed(double bytesPerSecond)

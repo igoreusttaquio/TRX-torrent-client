@@ -7,6 +7,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using TRX.App.Services;
 using TRX.App.ViewModels;
 using TRX.App.Views;
@@ -24,6 +26,12 @@ public partial class App : Application
     private bool _closing;
     private string? _installer;
     private System.Threading.Mutex? _runningMutex;
+    private TrayIcon? _tray;
+    private SummaryWindow? _summary;
+    private SingleInstance? _instance;
+    private DateTime _summaryHiddenAt;
+    /// <summary>O usuário pediu para sair de verdade (menu da bandeja ou atualização), não só fechar a janela.</summary>
+    private bool _exiting;
 
     /// <summary>
     /// Pasta de dados do app: lista de downloads e cópias dos .torrent.
@@ -61,6 +69,7 @@ public partial class App : Application
             {
                 // "Fechar e atualizar": fecha como sempre (grava tudo) e roda o instalador no fim.
                 _installer = installer;
+                _exiting = true;
                 window.Close();
             };
             PrepareForInstaller(desktop);
@@ -73,7 +82,25 @@ public partial class App : Application
             // .torrent passados na linha de comando (ou por "Abrir com").
             var files = desktop.Args?.Where(a => a.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)
                                                  || TRX.Core.Torrents.MagnetLink.LooksLikeMagnet(a)).ToList() ?? [];
-            window.Opened += async (_, _) => await viewModel.InitializeAsync(files);
+            var initialized = false;
+            window.Opened += async (_, _) =>
+            {
+                // Opened volta a disparar quando a janela sai da bandeja: carrega a lista uma vez só.
+                if (initialized)
+                    return;
+                initialized = true;
+                await viewModel.InitializeAsync(files);
+            };
+
+            SetupTray(window, viewModel);
+            // Abrir o TRX de novo (ou um .torrent/magnet) com ele já rodando cai aqui.
+            _instance = new SingleInstance();
+            _instance.Listen(args => Dispatcher.UIThread.Post(async () =>
+            {
+                ShowMain(window, viewModel, null);
+                if (args.Any(a => a != SingleInstance.ShowCommand))
+                    await viewModel.AddFromArgumentsAsync(args);
+            }));
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -87,10 +114,20 @@ public partial class App : Application
     {
         if (_closing || _manager is null || sender is not Window window)
             return;
+        // Fechar no X manda para a bandeja: os downloads continuam. Desligar o PC ou "Sair" fecha de verdade.
+        if (!_exiting && _tray is not null && UiSettings.CloseToTray
+            && e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)
+        {
+            e.Cancel = true;
+            HideToTray(window);
+            return;
+        }
         e.Cancel = true;
         _closing = true;
         window.IsEnabled = false;
 
+        if (_summary is not null)
+            _summary.AllowClose = true;
         // Fecha o player primeiro: com ele aberto, o stream retomaria o download pausado abaixo.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
             foreach (var other in lifetime.Windows.Where(w => w != window).ToList())
@@ -114,11 +151,123 @@ public partial class App : Application
         }
         finally
         {
+            _instance?.Dispose();
+            _tray?.Dispose();
             _http?.Dispose();
             if (_installer is not null)
                 StartInstaller(_installer);
             window.Close();
         }
+    }
+
+    private void SetupTray(MainWindow window, MainViewModel viewModel)
+    {
+        _summary = new SummaryWindow { DataContext = viewModel };
+        _summary.Deactivated += (_, _) => _summaryHiddenAt = DateTime.UtcNow;
+        _summary.OpenRequested += item => ShowMain(window, viewModel, item);
+        _summary.ExitRequested += () => Exit(window);
+
+        var pause = new NativeMenuItem("Pausar tudo") { Command = viewModel.PauseAllCommand };
+        var resume = new NativeMenuItem("Retomar tudo") { Command = viewModel.ResumeAllCommand };
+        var slow = new NativeMenuItem("Modo lento") { ToggleType = MenuItemToggleType.CheckBox, Command = viewModel.Bandwidth.ToggleAltCommand };
+        var closeToTray = new NativeMenuItem("Fechar a janela deixa o TRX aqui")
+        {
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = UiSettings.CloseToTray,
+            ToolTip = "Desmarcado, fechar a janela encerra o TRX e para os downloads",
+        };
+        closeToTray.Click += (_, _) =>
+        {
+            UiSettings.CloseToTray = !UiSettings.CloseToTray;
+            closeToTray.IsChecked = UiSettings.CloseToTray;
+        };
+        var summary = new NativeMenuItem("Ver resumo");
+        summary.Click += (_, _) => ShowSummary();
+        var open = new NativeMenuItem("Abrir o TRX");
+        open.Click += (_, _) => ShowMain(window, viewModel, null);
+        var exit = new NativeMenuItem("Sair do TRX");
+        exit.Click += (_, _) => Exit(window);
+
+        var menu = new NativeMenu();
+        foreach (var item in new NativeMenuItemBase[]
+                 {
+                     summary, open, new NativeMenuItemSeparator(), pause, resume, slow,
+                     new NativeMenuItemSeparator(), closeToTray, new NativeMenuItemSeparator(), exit,
+                 })
+            menu.Items.Add(item);
+
+        _tray = new TrayIcon
+        {
+            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://TRX/Assets/trx.ico"))),
+            ToolTipText = viewModel.TrayTooltip,
+            Menu = menu,
+            IsVisible = true,
+        };
+        // Clique no ícone abre (ou fecha) o resumo.
+        _tray.Clicked += (_, _) => ShowSummary();
+        TrayIcon.SetIcons(this, [_tray]);
+
+        void Sync()
+        {
+            _tray.ToolTipText = viewModel.TrayTooltip;
+            pause.IsVisible = viewModel.AnyRunning;
+            resume.IsVisible = !viewModel.AnyRunning && viewModel.HasDownloads;
+            slow.IsChecked = viewModel.Bandwidth.IsAltActive;
+        }
+        Sync();
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.TrayTooltip) or nameof(MainViewModel.AnyRunning) or nameof(MainViewModel.HasDownloads))
+                Sync();
+        };
+        viewModel.Bandwidth.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(BandwidthViewModel.IsAltActive))
+                Sync();
+        };
+    }
+
+    private void ShowSummary()
+    {
+        if (_summary is null || _closing)
+            return;
+        // O clique no ícone tira o foco do resumo (e o esconde) antes de chegar aqui: clicar de novo fecha.
+        if (_summary.IsVisible || (DateTime.UtcNow - _summaryHiddenAt).TotalMilliseconds < 350)
+        {
+            _summary.Hide();
+            return;
+        }
+        _summary.ShowNearTray();
+    }
+
+    private void ShowMain(MainWindow window, MainViewModel viewModel, DownloadItemViewModel? item)
+    {
+        if (_closing)
+            return;
+        viewModel.ShowTrayNotice = false;
+        window.Show();
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Activate();
+        if (item is not null)
+            viewModel.SelectedItem = item;
+    }
+
+    private void HideToTray(Window window)
+    {
+        window.Hide();
+        if (UiSettings.TrayNoticeShown || _summary?.DataContext is not MainViewModel viewModel)
+            return;
+        // Primeira vez: mostra o resumo explicando que o TRX continua aqui.
+        UiSettings.TrayNoticeShown = true;
+        viewModel.ShowTrayNotice = true;
+        _summary.ShowNearTray();
+    }
+
+    private void Exit(Window window)
+    {
+        _exiting = true;
+        window.Close();
     }
 
     private async Task ShutdownAsync()

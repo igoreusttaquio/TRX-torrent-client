@@ -487,6 +487,20 @@
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- Linha de download no resumo da bandeja -->
+    <Style Selector="Button.summary-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,7" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.summary-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxRowHoverBrush}" />
+    </Style>
+
     <!-- Arquivo fora do download -->
     <Style Selector="Border.tr.skipped > Grid > :is(Control)">
         <Setter Property="Opacity" Value="0.5" />
