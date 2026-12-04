@@ -105,6 +105,22 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string ConnectionsText { get; set; } = "";
     [ObservableProperty] public partial string DiskText { get; set; } = "";
     [ObservableProperty] public partial string DhtText { get; set; } = "";
+    [ObservableProperty] public partial ThemeMode Theme { get; set; } = ThemeService.Current;
+
+    public bool IsThemeSystem => Theme == ThemeMode.System;
+    public bool IsThemeLight => Theme == ThemeMode.Light;
+    public bool IsThemeDark => Theme == ThemeMode.Dark;
+
+    partial void OnThemeChanged(ThemeMode value)
+    {
+        ThemeService.Set(value);
+        OnPropertyChanged(nameof(IsThemeSystem));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(IsThemeDark));
+    }
+
+    [RelayCommand]
+    private void SetTheme(ThemeMode mode) => Theme = mode;
     [ObservableProperty] public partial bool HasMagnets { get; set; }
     [ObservableProperty] public partial bool IsMagnetBarOpen { get; set; }
     [ObservableProperty] public partial string MagnetText { get; set; } = "";
@@ -394,17 +410,35 @@ public partial class MainViewModel : ViewModelBase
 }
 
 /// <summary>Um filtro da barra lateral, com a contagem de downloads.</summary>
-public partial class FilterViewModel(string id, string label, string dotBrushKey, Action<FilterViewModel> select)
-    : ViewModelBase
+public partial class FilterViewModel : ViewModelBase
 {
-    public string Id { get; } = id;
-    public string Label { get; } = label;
-    public Avalonia.Media.IBrush? DotBrush { get; } =
-        Avalonia.Application.Current?.TryGetResource(dotBrushKey, null, out var brush) == true ? brush as Avalonia.Media.IBrush : null;
+    private readonly string _dotBrushKey;
+    private readonly Action<FilterViewModel> _select;
+
+    public FilterViewModel(string id, string label, string dotBrushKey, Action<FilterViewModel> select)
+    {
+        Id = id;
+        Label = label;
+        _dotBrushKey = dotBrushKey;
+        _select = select;
+        // As cores mudam com o tema: avisa a tela para buscar de novo.
+        if (Avalonia.Application.Current is { } app)
+            app.ActualThemeVariantChanged += (_, _) => OnPropertyChanged(nameof(DotBrush));
+    }
+
+    public string Id { get; }
+    public string Label { get; }
+
+    /// <summary>Cor da bolinha no tema atual.</summary>
+    public Avalonia.Media.IBrush? DotBrush
+        => Avalonia.Application.Current is { } app
+           && app.TryGetResource(_dotBrushKey, app.ActualThemeVariant, out var brush)
+            ? brush as Avalonia.Media.IBrush
+            : null;
 
     [ObservableProperty] public partial int Count { get; set; }
     [ObservableProperty] public partial bool IsActive { get; set; }
 
     [RelayCommand]
-    private void Select() => select(this);
+    private void Select() => _select(this);
 }

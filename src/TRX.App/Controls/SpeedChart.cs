@@ -17,13 +17,15 @@ public sealed class SpeedChart : Control
     public static readonly StyledProperty<IReadOnlyList<double>?> UploadProperty =
         AvaloniaProperty.Register<SpeedChart, IReadOnlyList<double>?>(nameof(Upload));
 
-    private static readonly IBrush Grid = new SolidColorBrush(Color.Parse("#1C2532"));
-    private static readonly IBrush Label = new SolidColorBrush(Color.Parse("#8B96A5"));
     private static readonly IBrush Down = new SolidColorBrush(Color.Parse("#14C8B4"));
     private static readonly IBrush Up = new SolidColorBrush(Color.Parse("#FF6B4A"));
     private static readonly Typeface Font = new("Inter, Segoe UI, sans-serif");
 
+    private IBrush _label = Brushes.Gray;
+
     static SpeedChart() => AffectsRender<SpeedChart>(DownloadProperty, UploadProperty);
+
+    public SpeedChart() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
 
     public IReadOnlyList<double>? Download { get => GetValue(DownloadProperty); set => SetValue(DownloadProperty, value); }
     public IReadOnlyList<double>? Upload { get => GetValue(UploadProperty); set => SetValue(UploadProperty, value); }
@@ -32,11 +34,13 @@ public sealed class SpeedChart : Control
     {
         var size = Bounds.Size;
         var max = Math.Max(NiceMax(Peak(Download)), NiceMax(Peak(Upload)));
+        var grid = ThemeBrush.Find(this, "TrxLineBrush", Brushes.DimGray);
+        _label = ThemeBrush.Find(this, "TrxMutedBrush", Brushes.Gray);
 
         for (var i = 1; i <= 3; i++)
         {
             var y = Math.Round(size.Height * i / 4) + 0.5;
-            context.DrawLine(new Pen(Grid, 1), new Point(0, y), new Point(size.Width, y));
+            context.DrawLine(new Pen(grid, 1), new Point(0, y), new Point(size.Width, y));
         }
 
         if (Download is { Count: > 1 } down)
@@ -50,10 +54,10 @@ public sealed class SpeedChart : Control
         context.DrawText(now, new Point(size.Width - now.Width - 10, size.Height - now.Height - 6));
     }
 
-    private static void DrawText(DrawingContext context, string text, Point at) => context.DrawText(Text(text), at);
+    private void DrawText(DrawingContext context, string text, Point at) => context.DrawText(Text(text), at);
 
-    private static FormattedText Text(string text)
-        => new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Font, 10.5, Label);
+    private FormattedText Text(string text)
+        => new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Font, 10.5, _label);
 
     private static double Peak(IReadOnlyList<double>? values)
     {

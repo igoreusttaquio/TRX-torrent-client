@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Paleta do TRX Torrent (seção Identidade do plano) -->
+    <!-- Paleta do TRX Torrent (seção Identidade do plano). As cores da marca valem nos dois temas. -->
     <Color x:Key="TrxInk">#0E1116</Color>
     <Color x:Key="TrxNight">#18202B</Color>
     <Color x:Key="TrxCurrent">#14C8B4</Color>
@@ -8,32 +8,96 @@
     <Color x:Key="TrxPaper">#F4F6F8</Color>
     <Color x:Key="TrxSlate">#5B6675</Color>
 
-    <SolidColorBrush x:Key="TrxInkBrush" Color="{StaticResource TrxInk}" />
-    <SolidColorBrush x:Key="TrxNightBrush" Color="{StaticResource TrxNight}" />
     <SolidColorBrush x:Key="TrxCurrentBrush" Color="{StaticResource TrxCurrent}" />
     <SolidColorBrush x:Key="TrxSparkBrush" Color="{StaticResource TrxSpark}" />
-    <SolidColorBrush x:Key="TrxPaperBrush" Color="{StaticResource TrxPaper}" />
     <SolidColorBrush x:Key="TrxSlateBrush" Color="{StaticResource TrxSlate}" />
-
-    <!-- Tons de apoio da interface (derivados de Ink e Night) -->
-    <SolidColorBrush x:Key="TrxDeepBrush" Color="#0B0E13" />
-    <SolidColorBrush x:Key="TrxPanelBrush" Color="#121821" />
-    <SolidColorBrush x:Key="TrxCardBrush" Color="#141B25" />
-    <SolidColorBrush x:Key="TrxLineBrush" Color="#1C2532" />
-    <SolidColorBrush x:Key="TrxTrackBrush" Color="#232D3A" />
-    <SolidColorBrush x:Key="TrxMutedBrush" Color="#8B96A5" />
-    <SolidColorBrush x:Key="TrxSoftBrush" Color="#A9B3C1" />
-    <SolidColorBrush x:Key="TrxDoneBrush" Color="#0F8F82" />
-    <SolidColorBrush x:Key="TrxCurrentLightBrush" Color="#5FE0D1" />
-    <SolidColorBrush x:Key="TrxHoverBrush" Color="#222C3A" />
-    <SolidColorBrush x:Key="TrxSlowBackBrush" Color="#3A2E14" />
-
-    <!-- Nota de saúde -->
-    <SolidColorBrush x:Key="HealthFastBrush" Color="#5FE0D1" />
-    <SolidColorBrush x:Key="HealthGoodBrush" Color="#8EC5FF" />
-    <SolidColorBrush x:Key="HealthSlowBrush" Color="#F0C060" />
-    <SolidColorBrush x:Key="HealthRiskBrush" Color="#FF8A70" />
 
     <!-- Cor de destaque do Fluent = Current -->
     <Color x:Key="SystemAccentColor">#14C8B4</Color>
+
+    <!-- Tons da interface: Dark deriva de Ink e Night; Light é o mesmo desenho sobre Paper. -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="TrxWindowBrush" Color="#07090C" />
+                <SolidColorBrush x:Key="TrxInkBrush" Color="#0E1218" />
+                <SolidColorBrush x:Key="TrxDeepBrush" Color="#10151C" />
+                <SolidColorBrush x:Key="TrxNightBrush" Color="#18202B" />
+                <SolidColorBrush x:Key="TrxPaperBrush" Color="#F4F6F8" />
+                <SolidColorBrush x:Key="TrxTextBrush" Color="#E6EAF0" />
+                <SolidColorBrush x:Key="TrxPanelBrush" Color="#121821" />
+                <SolidColorBrush x:Key="TrxCardBrush" Color="#141B25" />
+                <SolidColorBrush x:Key="TrxLineBrush" Color="#1C2532" />
+                <SolidColorBrush x:Key="TrxTrackBrush" Color="#232D3A" />
+                <SolidColorBrush x:Key="TrxMutedBrush" Color="#8B96A5" />
+                <SolidColorBrush x:Key="TrxSoftBrush" Color="#A9B3C1" />
+                <SolidColorBrush x:Key="TrxDoneBrush" Color="#0F8F82" />
+                <SolidColorBrush x:Key="TrxCurrentLightBrush" Color="#5FE0D1" />
+                <SolidColorBrush x:Key="TrxHoverBrush" Color="#222C3A" />
+                <SolidColorBrush x:Key="TrxSlowBackBrush" Color="#3A2E14" />
+                <SolidColorBrush x:Key="TrxSecondaryBorderBrush" Color="#263141" />
+                <SolidColorBrush x:Key="TrxSecondaryTextBrush" Color="#D5DBE3" />
+                <SolidColorBrush x:Key="TrxBorderHoverBrush" Color="#2F3B4D" />
+                <SolidColorBrush x:Key="TrxCardHoverBorderBrush" Color="#2A3545" />
+                <SolidColorBrush x:Key="TrxSelectedBorderBrush" Color="#1F6F67" />
+                <SolidColorBrush x:Key="TrxSelectedBrush" Color="#18202B" />
+                <SolidColorBrush x:Key="TrxDownBackBrush" Color="#0F2E2B" />
+                <SolidColorBrush x:Key="TrxUpBackBrush" Color="#3A1F1A" />
+                <SolidColorBrush x:Key="TrxRowHoverBrush" Color="#161E29" />
+                <SolidColorBrush x:Key="TrxWellBrush" Color="#0F141C" />
+                <SolidColorBrush x:Key="TrxErrorBackBrush" Color="#2E1C1A" />
+                <SolidColorBrush x:Key="TrxPieceMissingBrush" Color="#253040" />
+                <SolidColorBrush x:Key="TrxPieceWindowBrush" Color="#2C6E67" />
+                <SolidColorBrush x:Key="TrxPieceActiveBrush" Color="#7FE5D9" />
+                <SolidColorBrush x:Key="TrxOnlyYouBrush" Color="#3A4656" />
+                <SolidColorBrush x:Key="HealthFastBrush" Color="#5FE0D1" />
+                <SolidColorBrush x:Key="HealthGoodBrush" Color="#8EC5FF" />
+                <SolidColorBrush x:Key="HealthSlowBrush" Color="#F0C060" />
+                <SolidColorBrush x:Key="HealthRiskBrush" Color="#FF8A70" />
+                <SolidColorBrush x:Key="HealthFastLineBrush" Color="#1D5F58" />
+                <SolidColorBrush x:Key="HealthGoodLineBrush" Color="#2B4A6E" />
+                <SolidColorBrush x:Key="HealthSlowLineBrush" Color="#6A5321" />
+                <SolidColorBrush x:Key="HealthRiskLineBrush" Color="#6E3326" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="TrxWindowBrush" Color="#E4E9EF" />
+                <SolidColorBrush x:Key="TrxInkBrush" Color="#F8FAFC" />
+                <SolidColorBrush x:Key="TrxDeepBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="TrxNightBrush" Color="#EAF0F5" />
+                <SolidColorBrush x:Key="TrxPaperBrush" Color="#0E1116" />
+                <SolidColorBrush x:Key="TrxTextBrush" Color="#1A212B" />
+                <SolidColorBrush x:Key="TrxPanelBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="TrxCardBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="TrxLineBrush" Color="#E2E8EF" />
+                <SolidColorBrush x:Key="TrxTrackBrush" Color="#E6EBF1" />
+                <SolidColorBrush x:Key="TrxMutedBrush" Color="#687383" />
+                <SolidColorBrush x:Key="TrxSoftBrush" Color="#4A5463" />
+                <SolidColorBrush x:Key="TrxDoneBrush" Color="#0F8F82" />
+                <SolidColorBrush x:Key="TrxCurrentLightBrush" Color="#0B8A7C" />
+                <SolidColorBrush x:Key="TrxHoverBrush" Color="#EEF2F6" />
+                <SolidColorBrush x:Key="TrxSlowBackBrush" Color="#FBF0D9" />
+                <SolidColorBrush x:Key="TrxSecondaryBorderBrush" Color="#D8DFE7" />
+                <SolidColorBrush x:Key="TrxSecondaryTextBrush" Color="#2A323D" />
+                <SolidColorBrush x:Key="TrxBorderHoverBrush" Color="#C5CED9" />
+                <SolidColorBrush x:Key="TrxCardHoverBorderBrush" Color="#CCD5DF" />
+                <SolidColorBrush x:Key="TrxSelectedBorderBrush" Color="#7FD6CB" />
+                <SolidColorBrush x:Key="TrxSelectedBrush" Color="#EEF9F7" />
+                <SolidColorBrush x:Key="TrxDownBackBrush" Color="#DDF5F2" />
+                <SolidColorBrush x:Key="TrxUpBackBrush" Color="#FFE7E0" />
+                <SolidColorBrush x:Key="TrxRowHoverBrush" Color="#F3F6F9" />
+                <SolidColorBrush x:Key="TrxWellBrush" Color="#F4F7FA" />
+                <SolidColorBrush x:Key="TrxErrorBackBrush" Color="#FDECE8" />
+                <SolidColorBrush x:Key="TrxPieceMissingBrush" Color="#E1E7EE" />
+                <SolidColorBrush x:Key="TrxPieceWindowBrush" Color="#A3DDD5" />
+                <SolidColorBrush x:Key="TrxPieceActiveBrush" Color="#0FA898" />
+                <SolidColorBrush x:Key="TrxOnlyYouBrush" Color="#C9D1DB" />
+                <SolidColorBrush x:Key="HealthFastBrush" Color="#0B8A7C" />
+                <SolidColorBrush x:Key="HealthGoodBrush" Color="#2D6FB8" />
+                <SolidColorBrush x:Key="HealthSlowBrush" Color="#A0700E" />
+                <SolidColorBrush x:Key="HealthRiskBrush" Color="#C4452A" />
+                <SolidColorBrush x:Key="HealthFastLineBrush" Color="#9EDDD5" />
+                <SolidColorBrush x:Key="HealthGoodLineBrush" Color="#B5CFEE" />
+                <SolidColorBrush x:Key="HealthSlowLineBrush" Color="#E9CF94" />
+                <SolidColorBrush x:Key="HealthRiskLineBrush" Color="#F0B5A6" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

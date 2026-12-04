@@ -11,21 +11,23 @@ public sealed class AvailabilityBar : Control
     public static readonly StyledProperty<int[]?> AvailabilityProperty =
         AvaloniaProperty.Register<AvailabilityBar, int[]?>(nameof(Availability));
 
-    private static readonly IBrush Orphan = new SolidColorBrush(Color.Parse("#FF8A70"));
-    private static readonly IBrush Empty = new SolidColorBrush(Color.Parse("#1C2532"));
-    private static readonly IBrush OnlyYou = new SolidColorBrush(Color.Parse("#3A4656"));
-
     static AvailabilityBar() => AffectsRender<AvailabilityBar>(AvailabilityProperty);
+
+    public AvailabilityBar() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
 
     public int[]? Availability { get => GetValue(AvailabilityProperty); set => SetValue(AvailabilityProperty, value); }
 
     public override void Render(DrawingContext context)
     {
+        var orphan = ThemeBrush.Find(this, "HealthRiskBrush", Brushes.OrangeRed);
+        var empty = ThemeBrush.Find(this, "TrxLineBrush", Brushes.DimGray);
+        var onlyYou = ThemeBrush.Find(this, "TrxOnlyYouBrush", Brushes.Gray);
+        var light = ThemeBrush.IsLight(this);
         var bounds = new Rect(Bounds.Size);
         using var clip = context.PushClip(new RoundedRect(bounds, 4));
         if (Availability is not { Length: > 0 } copies)
         {
-            context.DrawRectangle(Empty, null, bounds);
+            context.DrawRectangle(empty, null, bounds);
             return;
         }
 
@@ -44,11 +46,15 @@ public sealed class AvailabilityBar : Control
             for (var i = first; i < last; i++)
                 if (copies[i] >= 0)
                     min = Math.Min(min, copies[i]);
-            var brush = min == int.MaxValue ? OnlyYou : min == 0 ? Orphan : Shade((double)min / peak);
+            var brush = min == int.MaxValue ? onlyYou : min == 0 ? orphan : Shade((double)min / peak, light);
             context.DrawRectangle(brush, null, new Rect(b * width, 0, width + 0.5, Bounds.Height));
         }
     }
 
-    private static IBrush Shade(double t)
-        => new SolidColorBrush(HslColor.ToRgb(173, 0.70, 0.22 + 0.38 * Math.Clamp(t, 0, 1)));
+    /// <summary>Mais cópias, cor mais forte: no escuro clareia, no claro escurece.</summary>
+    private static IBrush Shade(double t, bool light)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return new SolidColorBrush(HslColor.ToRgb(173, 0.70, light ? 0.86 - 0.46 * t : 0.22 + 0.38 * t));
+    }
 }

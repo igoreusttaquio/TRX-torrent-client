@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TRX.App.ViewModels"
         xmlns:c="using:TRX.App.Controls"
+        xmlns:s="using:TRX.App.Services"
         x:Class="TRX.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/trx.ico"
@@ -11,11 +12,10 @@
         DragDrop.AllowDrop="True">
 
     <Grid RowDefinitions="*,Auto">
-        <Grid ColumnDefinitions="248,*">
+        <Grid ColumnDefinitions="252,*" Margin="12,12,12,0">
 
             <!-- ================= BARRA LATERAL ================= -->
-            <Border Grid.Column="0" Background="{StaticResource TrxDeepBrush}"
-                    BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="0,0,1,0">
+            <Border Grid.Column="0" Classes="shell side" Margin="0,0,12,0">
                 <StackPanel Margin="16,22" Spacing="22">
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0">
                         <Image Source="/Assets/trx-simbolo.png" Width="30" Height="30" />
@@ -49,9 +49,9 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                                             <Ellipse Width="8" Height="8" Fill="{Binding DotBrush}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                            <Border Grid.Column="2" Background="{StaticResource TrxNightBrush}" CornerRadius="10" Padding="8,2"
+                                            <Border Grid.Column="2" Background="{DynamicResource TrxNightBrush}" CornerRadius="10" Padding="8,2"
                                                     VerticalAlignment="Center" MinWidth="26">
-                                                <TextBlock Text="{Binding Count}" FontSize="12" Foreground="{StaticResource TrxMutedBrush}"
+                                                <TextBlock Text="{Binding Count}" FontSize="12" Foreground="{DynamicResource TrxMutedBrush}"
                                                            HorizontalAlignment="Center" />
                                             </Border>
                                         </Grid>
@@ -87,7 +87,7 @@
                                          Stroke="{StaticResource TrxCurrentBrush}" SecondStroke="{StaticResource TrxSparkBrush}" />
                             <StackPanel Spacing="2">
                                 <TextBlock Classes="muted" FontSize="11" Text="Nesta sessão" />
-                                <TextBlock Classes="muted" FontSize="12" Foreground="{StaticResource TrxSoftBrush}" Text="{Binding SessionText}" />
+                                <TextBlock Classes="muted" FontSize="12" Foreground="{DynamicResource TrxSoftBrush}" Text="{Binding SessionText}" />
                             </StackPanel>
                             <Border Height="1" Background="{DynamicResource TrxLineBrush}" Margin="0,2,0,0" />
                             <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
@@ -200,19 +200,20 @@
             </Border>
 
             <!-- ================= CONTEÚDO ================= -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,400">
+            <Border Grid.Column="1" Classes="shell content">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,400">
 
                 <!-- Barra de ferramentas -->
-                <Border Grid.Row="0" BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+                <Border Grid.Row="0" BorderBrush="{DynamicResource TrxLineBrush}" BorderThickness="0,0,0,1" Padding="24,16">
                     <Grid ColumnDefinitions="*,Auto,Auto">
                         <TextBox Name="Search" Classes="search" Text="{Binding SearchText}" PlaceholderText="Buscar nos downloads"
                                  AutomationProperties.Name="Buscar">
                             <TextBox.InnerLeftContent>
-                                <c:LucideIcon Data="{StaticResource IconSearch}" Foreground="{StaticResource TrxMutedBrush}" Margin="12,0,2,0" />
+                                <c:LucideIcon Data="{StaticResource IconSearch}" Foreground="{DynamicResource TrxMutedBrush}" Margin="12,0,2,0" />
                             </TextBox.InnerLeftContent>
                             <TextBox.InnerRightContent>
-                                <Border BorderBrush="#2A3545" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Ctrl K" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" />
+                                <Border BorderBrush="{DynamicResource TrxCardHoverBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Ctrl K" FontSize="11" Foreground="{DynamicResource TrxMutedBrush}" />
                                 </Border>
                             </TextBox.InnerRightContent>
                         </TextBox>
@@ -221,7 +222,7 @@
                             <ComboBox Classes="sort" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}"
                                       AutomationProperties.Name="Ordenar" />
                         </StackPanel>
-                        <Border Grid.Column="2" BorderBrush="{StaticResource TrxTrackBrush}" BorderThickness="1,0,0,0"
+                        <Border Grid.Column="2" BorderBrush="{DynamicResource TrxTrackBrush}" BorderThickness="1,0,0,0"
                                 Margin="12,0,0,0" Padding="8,0,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button Classes="icon" Command="{Binding PauseAllCommand}" ToolTip.Tip="Pausar todos"
@@ -239,8 +240,8 @@
 
                 <StackPanel Grid.Row="1">
                 <!-- Barra para colar um magnet -->
-                <Border Margin="24,14,24,0" Padding="14,12" CornerRadius="12" Background="{StaticResource TrxCardBrush}"
-                        BorderBrush="#1F6F67" BorderThickness="1" IsVisible="{Binding IsMagnetBarOpen}">
+                <Border Margin="24,14,24,0" Padding="14,12" CornerRadius="12" Background="{DynamicResource TrxCardBrush}"
+                        BorderBrush="{DynamicResource TrxSelectedBorderBrush}" BorderThickness="1" IsVisible="{Binding IsMagnetBarOpen}">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
                         <c:LucideIcon Data="{StaticResource IconLink}" Foreground="{StaticResource TrxCurrentBrush}" VerticalAlignment="Center" Margin="2,0,12,0" />
                         <TextBox Name="MagnetBox" Grid.Column="1" Classes="search" Text="{Binding MagnetText}"
@@ -259,17 +260,17 @@
                             <c:LucideIcon Data="{StaticResource IconX}" />
                         </Button>
                         <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,8,0,0" FontSize="12.5"
-                                   Foreground="{StaticResource HealthRiskBrush}" Text="{Binding MagnetError}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource HealthRiskBrush}" Text="{Binding MagnetError}" TextWrapping="Wrap"
                                    IsVisible="{Binding MagnetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </Grid>
                 </Border>
 
                 <!-- Aviso de erro -->
                 <Border Margin="24,14,24,0" Padding="14,10" CornerRadius="10"
-                        Background="#2E1C1A" BorderBrush="#6E3326" BorderThickness="1"
+                        Background="{DynamicResource TrxErrorBackBrush}" BorderBrush="{DynamicResource HealthRiskLineBrush}" BorderThickness="1"
                         IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
-                        <c:LucideIcon Data="{StaticResource IconAlert}" Foreground="{StaticResource HealthRiskBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                        <c:LucideIcon Data="{StaticResource IconAlert}" Foreground="{DynamicResource HealthRiskBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
                         <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" />
                         <Button Grid.Column="2" Classes="icon small" Command="{Binding DismissMessageCommand}"
                                 ToolTip.Tip="Fechar" AutomationProperties.Name="Fechar aviso">
@@ -285,7 +286,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:MagnetItemViewModel">
-                            <Border Classes="card" BorderBrush="#1F6F67">
+                            <Border Classes="card" BorderBrush="{DynamicResource TrxSelectedBorderBrush}">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <Border Classes="tile down" VerticalAlignment="Center">
                                         <c:LucideIcon Data="{StaticResource IconLink}" Width="20" Height="20" />
@@ -300,7 +301,7 @@
                                         </StackPanel>
                                         <ProgressBar Classes="download thin" IsIndeterminate="True" />
                                         <StackPanel Orientation="Horizontal" Spacing="14">
-                                            <TextBlock FontSize="12.5" Foreground="{StaticResource TrxCurrentLightBrush}" Text="{Binding Status}" />
+                                            <TextBlock FontSize="12.5" Foreground="{DynamicResource TrxCurrentLightBrush}" Text="{Binding Status}" />
                                             <TextBlock Classes="muted" FontSize="12.5" Text="{Binding PeersText}" />
                                             <TextBlock Classes="muted" FontSize="12.5" Text="{Binding SourcesText}" />
                                             <TextBlock Classes="muted" FontSize="12.5" Text="{Binding SizeText}" />
@@ -409,7 +410,7 @@
                                                     <Separator />
                                                     <MenuItem Header="Remover da lista" Command="{Binding RemoveCommand}" />
                                                     <MenuItem Header="Remover e apagar os arquivos" Command="{Binding RemoveWithFilesCommand}"
-                                                              Foreground="{StaticResource HealthRiskBrush}" />
+                                                              Foreground="{DynamicResource HealthRiskBrush}" />
                                                 </MenuFlyout>
                                             </Button.Flyout>
                                         </Button>
@@ -422,7 +423,7 @@
 
                 <!-- Nada no filtro ou na busca -->
                 <StackPanel Grid.Row="2" IsVisible="{Binding NoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                    <c:LucideIcon Data="{StaticResource IconSearch}" Width="28" Height="28" Foreground="{StaticResource TrxMutedBrush}" />
+                    <c:LucideIcon Data="{StaticResource IconSearch}" Width="28" Height="28" Foreground="{DynamicResource TrxMutedBrush}" />
                     <TextBlock Classes="muted" FontSize="14" Text="Nenhum download aqui." HorizontalAlignment="Center" />
                 </StackPanel>
 
@@ -481,18 +482,18 @@
                                                             </StackPanel>
                                                             <TextBlock Text="Velocidade nos últimos 5 minutos" FontSize="13" FontWeight="SemiBold" />
                                                         </DockPanel>
-                                                        <Border Background="#0F141C" BorderBrush="{StaticResource TrxLineBrush}" BorderThickness="1"
+                                                        <Border Background="{DynamicResource TrxWellBrush}" BorderBrush="{DynamicResource TrxLineBrush}" BorderThickness="1"
                                                                 CornerRadius="10" Height="170" ClipToBounds="True">
                                                             <c:SpeedChart Download="{Binding ChartDown}" Upload="{Binding ChartUp}" />
                                                         </Border>
-                                                        <Border CornerRadius="10" Padding="14,12" Background="#0F2421" BorderBrush="#144A43" BorderThickness="1">
+                                                        <Border CornerRadius="10" Padding="14,12" Background="{DynamicResource TrxDownBackBrush}" BorderBrush="{DynamicResource HealthFastLineBrush}" BorderThickness="1">
                                                             <Grid ColumnDefinitions="Auto,*">
                                                                 <c:LucideIcon Data="{StaticResource IconActivity}" Width="18" Height="18"
-                                                                              Foreground="{StaticResource TrxCurrentLightBrush}" VerticalAlignment="Top" Margin="0,1,12,0" />
+                                                                              Foreground="{DynamicResource TrxCurrentLightBrush}" VerticalAlignment="Top" Margin="0,1,12,0" />
                                                                 <StackPanel Grid.Column="1" Spacing="3">
-                                                                    <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TrxCurrentLightBrush}"
+                                                                    <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TrxCurrentLightBrush}"
                                                                                Text="{Binding Item.HealthText, StringFormat='Saúde: {0}'}" />
-                                                                    <TextBlock FontSize="12.5" Foreground="{StaticResource TrxSoftBrush}" TextWrapping="Wrap"
+                                                                    <TextBlock FontSize="12.5" Foreground="{DynamicResource TrxSoftBrush}" TextWrapping="Wrap"
                                                                                Text="{Binding Item.HealthExplanation}" />
                                                                 </StackPanel>
                                                             </Grid>
@@ -542,7 +543,7 @@
                                             <TabItem.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                                     <TextBlock Text="Arquivos" />
-                                                    <TextBlock Text="{Binding FilesCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding FilesCount}" FontSize="11" Foreground="{DynamicResource TrxMutedBrush}" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </TabItem.Header>
                                             <DockPanel Margin="6,4,6,10">
@@ -560,11 +561,11 @@
                                                                 <Border Classes="tr">
                                                                     <Grid ColumnDefinitions="*,110,280,110">
                                                                         <Grid ColumnDefinitions="Auto,*" Margin="0,0,16,0">
-                                                                            <c:LucideIcon Data="{StaticResource IconFilm}" Foreground="{StaticResource TrxMutedBrush}" IsVisible="{Binding IsVideo}" />
-                                                                            <c:LucideIcon Data="{StaticResource IconFile}" Foreground="{StaticResource TrxMutedBrush}" IsVisible="{Binding !IsVideo}" />
+                                                                            <c:LucideIcon Data="{StaticResource IconFilm}" Foreground="{DynamicResource TrxMutedBrush}" IsVisible="{Binding IsVideo}" />
+                                                                            <c:LucideIcon Data="{StaticResource IconFile}" Foreground="{DynamicResource TrxMutedBrush}" IsVisible="{Binding !IsVideo}" />
                                                                             <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
                                                                         </Grid>
-                                                                        <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{DynamicResource TrxSoftBrush}" />
                                                                         <Grid Grid.Column="2" ColumnDefinitions="*,56" Margin="0,0,20,0">
                                                                             <ProgressBar Classes="download thin" Minimum="0" Maximum="100" Value="{Binding Progress}" VerticalAlignment="Center" />
                                                                             <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12" TextAlignment="Right" />
@@ -587,7 +588,7 @@
                                             <TabItem.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                                     <TextBlock Text="Peers" />
-                                                    <TextBlock Text="{Binding PeersCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding PeersCount}" FontSize="11" Foreground="{DynamicResource TrxMutedBrush}" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </TabItem.Header>
                                             <Panel>
@@ -610,7 +611,7 @@
                                                                         <Grid ColumnDefinitions="210,*,130,220,110,110">
                                                                             <TextBlock Classes="mono" Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
                                                                             <TextBlock Grid.Column="1" Text="{Binding Client}" />
-                                                                            <TextBlock Grid.Column="2" Text="{Binding Connection}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                            <TextBlock Grid.Column="2" Text="{Binding Connection}" Foreground="{DynamicResource TrxSoftBrush}" />
                                                                             <Grid Grid.Column="3" ColumnDefinitions="*,50" Margin="0,0,20,0">
                                                                                 <ProgressBar Classes="download thin peer" Minimum="0" Maximum="100" Value="{Binding Progress}" VerticalAlignment="Center" />
                                                                                 <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="12" TextAlignment="Right" />
@@ -625,7 +626,7 @@
                                                     </ScrollViewer>
                                                 </DockPanel>
                                                 <StackPanel IsVisible="{Binding !HasPeers}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                                                    <c:LucideIcon Data="{StaticResource IconUsers}" Width="26" Height="26" Foreground="{StaticResource TrxMutedBrush}" HorizontalAlignment="Center" />
+                                                    <c:LucideIcon Data="{StaticResource IconUsers}" Width="26" Height="26" Foreground="{DynamicResource TrxMutedBrush}" HorizontalAlignment="Center" />
                                                     <TextBlock Classes="muted" FontSize="13" Text="Nenhum peer conectado agora." />
                                                 </StackPanel>
                                             </Panel>
@@ -636,7 +637,7 @@
                                             <TabItem.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                                     <TextBlock Text="Pedaços" />
-                                                    <TextBlock Text="{Binding PiecesCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding PiecesCount}" FontSize="11" Foreground="{DynamicResource TrxMutedBrush}" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </TabItem.Header>
                                             <DockPanel Margin="18,14,18,16">
@@ -646,7 +647,7 @@
                                                         <TextBlock Classes="muted" FontSize="12" Text="{Binding PiecesLegendHave}" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#7FE5D9" />
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource TrxPieceActiveBrush}" />
                                                         <TextBlock Classes="muted" FontSize="12" Text="Baixando agora" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsStreaming}">
@@ -654,11 +655,11 @@
                                                         <TextBlock Classes="muted" FontSize="12" Text="Posição do player" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsStreaming}">
-                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#2C6E67" />
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource TrxPieceWindowBrush}" />
                                                         <TextBlock Classes="muted" FontSize="12" Text="{Binding PiecesLegendWindow}" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <Border Width="10" Height="10" CornerRadius="2" Background="#253040" />
+                                                        <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource TrxPieceMissingBrush}" />
                                                         <TextBlock Classes="muted" FontSize="12" Text="Faltando" />
                                                     </StackPanel>
                                                 </WrapPanel>
@@ -680,7 +681,7 @@
                                             <TabItem.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                                     <TextBlock Text="Trackers" />
-                                                    <TextBlock Text="{Binding TrackersCount}" FontSize="11" Foreground="{StaticResource TrxMutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding TrackersCount}" FontSize="11" Foreground="{DynamicResource TrxMutedBrush}" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </TabItem.Header>
                                             <DockPanel Margin="6,4,6,10">
@@ -708,7 +709,7 @@
                                                                         <TextBlock Grid.Column="2" Text="{Binding Seeds}" />
                                                                         <TextBlock Grid.Column="3" Text="{Binding Leechers}" />
                                                                         <TextBlock Grid.Column="4" Text="{Binding PeersReceived}" />
-                                                                        <TextBlock Grid.Column="5" Text="{Binding NextText}" Foreground="{StaticResource TrxSoftBrush}" />
+                                                                        <TextBlock Grid.Column="5" Text="{Binding NextText}" Foreground="{DynamicResource TrxSoftBrush}" />
                                                                     </Grid>
                                                                 </Border>
                                                             </DataTemplate>
@@ -724,32 +725,51 @@
                     </ContentControl>
                 </Border>
             </Grid>
+            </Border>
         </Grid>
 
         <!-- ================= BARRA DE STATUS ================= -->
-        <Border Grid.Row="1" Background="{StaticResource TrxDeepBrush}" BorderBrush="{StaticResource TrxLineBrush}"
-                BorderThickness="0,1,0,0" Padding="24,6">
+        <Border Grid.Row="1" Padding="22,7,16,8">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18">
                     <TextBlock Classes="muted down" FontSize="12" Text="{Binding FooterDown}" VerticalAlignment="Center" />
                     <TextBlock Classes="muted up" FontSize="12" Text="{Binding FooterUp}" VerticalAlignment="Center" />
+                    <Border Classes="segment" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="seg" Classes.active="{Binding IsThemeSystem}" Command="{Binding SetThemeCommand}"
+                                    CommandParameter="{x:Static s:ThemeMode.System}" ToolTip.Tip="Tema do sistema"
+                                    AutomationProperties.Name="Tema do sistema">
+                                <c:LucideIcon Data="{StaticResource IconMonitor}" Width="13" Height="13" />
+                            </Button>
+                            <Button Classes="seg" Classes.active="{Binding IsThemeLight}" Command="{Binding SetThemeCommand}"
+                                    CommandParameter="{x:Static s:ThemeMode.Light}" ToolTip.Tip="Tema claro"
+                                    AutomationProperties.Name="Tema claro">
+                                <c:LucideIcon Data="{StaticResource IconSun}" Width="13" Height="13" />
+                            </Button>
+                            <Button Classes="seg" Classes.active="{Binding IsThemeDark}" Command="{Binding SetThemeCommand}"
+                                    CommandParameter="{x:Static s:ThemeMode.Dark}" ToolTip.Tip="Tema escuro"
+                                    AutomationProperties.Name="Tema escuro">
+                                <c:LucideIcon Data="{StaticResource IconMoon}" Width="13" Height="13" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Classes="muted" FontSize="12" Text="{Binding Version}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="20">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="14" Height="14" VerticalAlignment="Center"
-                                      Foreground="{StaticResource TrxCurrentLightBrush}" IsVisible="{Binding IsListening}" />
+                                      Foreground="{DynamicResource TrxCurrentLightBrush}" IsVisible="{Binding IsListening}" />
                         <TextBlock FontSize="12" Text="{Binding PortText}" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TrxCurrentLightBrush}" />
+                                   Foreground="{DynamicResource TrxCurrentLightBrush}" />
                     </StackPanel>
-                    <TextBlock Classes="muted" FontSize="12" Text="{Binding ConnectionsText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding ConnectionsText}" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding DhtText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <c:LucideIcon Data="{StaticResource IconActivity}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
-                        <TextBlock FontSize="12" Text="{Binding DhtText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                        <c:LucideIcon Data="{StaticResource IconActivity}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding DhtText}" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <c:LucideIcon Data="{StaticResource IconHardDrive}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
-                        <TextBlock FontSize="12" Text="{Binding DiskText}" VerticalAlignment="Center" Foreground="{StaticResource TrxSoftBrush}" />
+                        <c:LucideIcon Data="{StaticResource IconHardDrive}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding DiskText}" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
                     </StackPanel>
                     <Button Classes="icon" Width="NaN" Height="26" Padding="8,0" Command="{Binding ChangeFolderCommand}"
                             ToolTip.Tip="{Binding DownloadFolder, StringFormat='Novos downloads vão para {0}. Clique para trocar.'}"

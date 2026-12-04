@@ -19,13 +19,14 @@ public sealed class PieceMap : Control
         AvaloniaProperty.Register<PieceMap, int>(nameof(PlayerPiece), -1);
 
     private const double Gap = 2;
-    private static readonly Color Missing = Color.Parse("#253040");
     private static readonly Color Have = Color.Parse("#14C8B4");
-    private static readonly IBrush Window = new SolidColorBrush(Color.Parse("#2C6E67"));
-    private static readonly IBrush Downloading = new SolidColorBrush(Color.Parse("#7FE5D9"));
-    private static readonly IBrush Player = Brushes.White;
+    private Color _missing;
+    private IBrush _window = Brushes.Transparent;
+    private IBrush _downloading = Brushes.Transparent;
 
     static PieceMap() => AffectsRender<PieceMap>(PiecesProperty, PlayerPieceProperty);
+
+    public PieceMap() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
 
     /// <summary>Pedaço onde o player lê (marcado em branco), ou -1.</summary>
     public int PlayerPiece { get => GetValue(PlayerPieceProperty); set => SetValue(PlayerPieceProperty, value); }
@@ -40,6 +41,10 @@ public sealed class PieceMap : Control
         if (Pieces is not { Length: > 0 } pieces || Bounds.Width < 10 || Bounds.Height < 10)
             return;
 
+        _missing = ThemeBrush.Color(this, "TrxPieceMissingBrush", Color.Parse("#253040"));
+        _window = ThemeBrush.Find(this, "TrxPieceWindowBrush", Brushes.Teal);
+        _downloading = ThemeBrush.Find(this, "TrxPieceActiveBrush", Brushes.Aquamarine);
+        var player = ThemeBrush.Find(this, "TrxPaperBrush", Brushes.White);
         var (cell, perCell) = Layout(pieces.Length, Bounds.Width, Bounds.Height);
         PiecesPerCell = perCell;
         var columns = Math.Max(1, (int)((Bounds.Width + Gap) / (cell + Gap)));
@@ -50,12 +55,12 @@ public sealed class PieceMap : Control
             var first = c * perCell;
             var last = Math.Min(pieces.Length, first + perCell);
             var rect = new Rect(c % columns * (cell + Gap), c / columns * (cell + Gap), cell, cell);
-            var brush = PlayerPiece >= first && PlayerPiece < last ? Player : BrushFor(pieces, first, last);
+            var brush = PlayerPiece >= first && PlayerPiece < last ? player : BrushFor(pieces, first, last);
             context.DrawRectangle(brush, null, rect, 2, 2);
         }
     }
 
-    private static IBrush BrushFor(PieceState[] pieces, int first, int last)
+    private IBrush BrushFor(PieceState[] pieces, int first, int last)
     {
         var have = 0;
         var window = false;
@@ -76,18 +81,19 @@ public sealed class PieceMap : Control
             }
         }
         if (downloading)
-            return Downloading;
+            return _downloading;
         if (have == last - first)
             return new SolidColorBrush(Have);
         if (window)
-            return Window;
+            return _window;
+        var missing = _missing;
         if (have == 0)
-            return new SolidColorBrush(Missing);
+            return new SolidColorBrush(missing);
         var t = (double)have / (last - first); // trecho em parte baixado: mistura as cores
         return new SolidColorBrush(Color.FromRgb(
-            (byte)(Missing.R + (Have.R - Missing.R) * t),
-            (byte)(Missing.G + (Have.G - Missing.G) * t),
-            (byte)(Missing.B + (Have.B - Missing.B) * t)));
+            (byte)(missing.R + (Have.R - missing.R) * t),
+            (byte)(missing.G + (Have.G - missing.G) * t),
+            (byte)(missing.B + (Have.B - missing.B) * t)));
     }
 
     /// <summary>O maior quadrado (de 10 a 5 px) que cabe; abaixo disso, junta pedaços por célula.</summary>

@@ -3,7 +3,7 @@
              x:Class="TRX.App.App"
              xmlns:local="using:TRX.App"
              Name="TRX Torrent"
-             RequestedThemeVariant="Dark">
+             RequestedThemeVariant="Default">
 
     <Application.DataTemplates>
         <local:ViewLocator />
