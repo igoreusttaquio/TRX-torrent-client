@@ -61,7 +61,8 @@ O uTorrent perdeu a confiança das pessoas com instaladores que traziam outros p
 
 - **Sem nada escondido**: sem anúncios, sem telemetria, sem programas de terceiros no instalador, sem mineração, sem "ofertas". O app só abre conexões de BitTorrent (peers, trackers e DHT).
 - **Código aberto e build público**: os instaladores saem da CI a partir do código público, com o SHA-256 de cada arquivo publicado junto. A meta é que o build seja reproduzível.
-- **Instaladores assinados**: Authenticode no Windows e notarização da Apple no macOS. Se um dia houver atualização automática, ela só instala pacotes assinados e com hash conferido.
+- **Instaladores assinados**: Authenticode no Windows e notarização da Apple no macOS (ainda por fazer).
+- **Atualização assinada**: a CI assina o `SHA256SUMS.txt` de cada versão com uma chave ECDSA P-256 (secret `UPDATE_SIGNING_KEY`). O app só instala uma versão nova se a assinatura bater com a chave pública embutida nele e o arquivo bater com o hash. Sem a chave privada, nem quem invadir a conta do GitHub publica uma atualização que o app aceite.
 - **Dependências travadas**: o Core não tem nenhuma dependência. O app usa lock files do NuGet, e o build quebra se a auditoria achar uma vulnerabilidade moderada ou pior. A LibVLC acompanha as versões de segurança do VLC.
 - **Proteção contra o conteúdo baixado**:
   - O app nunca executa o que baixa: só abre a pasta, e o player só aceita vídeo.
@@ -70,9 +71,21 @@ O uTorrent perdeu a confiança das pessoas com instaladores que traziam outros p
   - Caminhos maliciosos no .torrent (`..`, nomes reservados) são recusados.
 - **Rede**: mensagens, metadados e respostas de tracker têm tamanho máximo. O bencode tem profundidade limitada, e os metadados recebidos são conferidos pelo SHA-1 antes de usar.
 
+## Publicação e atualização
+
+- **Landing page** em `/docs`, servida pelo GitHub Pages (Settings › Pages › branch `main`, pasta `/docs`). Ela descobre o repositório pelo endereço e mostra a última versão.
+- **Instaladores** pelo GitHub Actions (`.github/workflows/release.yml`), ao empurrar uma tag `v1.2.3`:
+  - Windows: Inno Setup 6.7.3 (fixado pelo hash), instalação por usuário, associação opcional com `.torrent` e `magnet:`. O instalador é testado (instalar e desinstalar) na própria CI.
+  - Linux: `.deb` (em `/opt/trx-torrent`, usa a LibVLC do sistema) e `.tar.gz`. O `.deb` também é instalado e removido na CI.
+  - `SHA256SUMS.txt` e `SHA256SUMS.txt.sig`; a CI confere a assinatura com a chave pública do app antes de publicar.
+- **No app**: procura versão nova 8 s depois de abrir e a cada 6 h (só fala com `api.github.com`). Mostra as novidades, baixa e confere, e o botão "Fechar e atualizar" grava a lista, fecha, roda o instalador em silêncio e abre o TRX de novo. Instalar à mão com o app aberto também funciona: o Restart Manager pede para o TRX fechar, e ele grava a lista antes de sair.
+- **Para publicar uma versão**: `git tag v0.2.0 && git push origin v0.2.0`. Tags com sufixo (`v0.2.0-beta.1`) saem como pré-lançamento e não são oferecidas pelo atualizador.
+
 ## Decisões em aberto e próximos passos
 
-- [ ] Exportar o logo B em SVG e PNG para o ícone do app
+- [x] Exportar o logo B em SVG e PNG para o ícone do app
+- [ ] Pôr a chave de assinatura no secret `UPDATE_SIGNING_KEY` do repositório e ligar o GitHub Pages
+- [ ] Certificado Authenticode para o instalador do Windows (tira o aviso do SmartScreen)
 - [ ] Conferir se "TRX Torrent" está livre no GitHub e se há domínio disponível
 - [x] Criar a solução com TRX.Core, TRX.App e TRX.Tests
 - [x] Escrever o parser de bencode e testar com um torrent real
