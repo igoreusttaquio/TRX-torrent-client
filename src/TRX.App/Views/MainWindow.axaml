@@ -26,16 +26,16 @@
                             Command="{Binding AddTorrentCommand}" HotKey="Ctrl+O"
                             AutomationProperties.Name="Adicionar .torrent" ToolTip.Tip="Adicionar arquivo .torrent (Ctrl+O)">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <c:LucideIcon Data="{StaticResource IconPlus}" StrokeThickness="2.4" />
-                            <TextBlock Text="Adicionar .torrent" />
+                            <c:LucideIcon Data="{StaticResource IconPlus}" StrokeThickness="2.4" VerticalAlignment="Center" />
+                            <TextBlock Text="Adicionar .torrent" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="38"
                             Margin="0,-12,0,0" Command="{Binding PasteMagnetCommand}" HotKey="Ctrl+Shift+V"
                             AutomationProperties.Name="Colar link magnet" ToolTip.Tip="Colar link magnet (Ctrl+Shift+V)">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <c:LucideIcon Data="{StaticResource IconLink}" Width="16" Height="16" />
-                            <TextBlock Text="Colar link magnet" />
+                            <c:LucideIcon Data="{StaticResource IconLink}" Width="16" Height="16" VerticalAlignment="Center" />
+                            <TextBlock Text="Colar link magnet" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -89,6 +89,111 @@
                                 <TextBlock Classes="muted" FontSize="11" Text="Nesta sessão" />
                                 <TextBlock Classes="muted" FontSize="12" Foreground="{StaticResource TrxSoftBrush}" Text="{Binding SessionText}" />
                             </StackPanel>
+                            <Border Height="1" Background="{DynamicResource TrxLineBrush}" Margin="0,2,0,0" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <c:LucideIcon Data="{StaticResource IconGauge}" Width="13" Height="13" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource TrxMutedBrush}" />
+                                    <TextBlock Classes="label" Text="LIMITE" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ToggleButton Grid.Column="1" Classes="icon" IsChecked="{Binding Bandwidth.AltManual}"
+                                              ToolTip.Tip="Modo lento: usa os limites menores agora" AutomationProperties.Name="Modo lento">
+                                    <c:LucideIcon Data="{StaticResource IconSnail}" Width="16" Height="16" />
+                                </ToggleButton>
+                                <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Spacing="1" Margin="0,4,0,0">
+                                    <TextBlock FontSize="12.5" Text="{Binding Bandwidth.LimitText}" Foreground="{DynamicResource TrxSoftBrush}" />
+                                    <TextBlock Classes="muted" Classes.slow="{Binding Bandwidth.IsAltActive}" FontSize="11.5"
+                                               Text="{Binding Bandwidth.ModeText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="icon small" Margin="2,0,0,0" ToolTip.Tip="Limites de velocidade e horário"
+                                        AutomationProperties.Name="Limites de velocidade">
+                                    <c:LucideIcon Data="{StaticResource IconSliders}" Width="15" Height="15" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="RightEdgeAlignedBottom" HorizontalOffset="28" FlyoutPresenterClasses="panel">
+                                            <StackPanel Width="360" Spacing="16" DataContext="{Binding Bandwidth}" x:DataType="vm:BandwidthViewModel">
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Classes="heading" FontSize="17" Text="Limites de velocidade" />
+                                                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                                               Text="Valem para todos os downloads juntos. Use 0 para não limitar." />
+                                                </StackPanel>
+
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Classes="label" Text="NORMAL" />
+                                                    <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto">
+                                                        <TextBlock Classes="muted down" FontSize="12" Text="↓ Download (KB/s)" Margin="0,0,0,5" />
+                                                        <TextBlock Grid.Column="2" Classes="muted up" FontSize="12" Text="↑ Upload (KB/s)" Margin="0,0,0,5" />
+                                                        <NumericUpDown Grid.Row="1" Classes="limit" Value="{Binding DownloadKiB}"
+                                                                       AutomationProperties.Name="Limite de download" />
+                                                        <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="limit" Value="{Binding UploadKiB}"
+                                                                       AutomationProperties.Name="Limite de upload" />
+                                                    </Grid>
+                                                </StackPanel>
+
+                                                <Border Classes="box" Padding="14,12">
+                                                    <StackPanel Spacing="12">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                                            <c:LucideIcon Data="{StaticResource IconSnail}" Width="16" Height="16"
+                                                                          Foreground="{DynamicResource HealthSlowBrush}" VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                                                                <TextBlock FontWeight="SemiBold" FontSize="13.5" Text="Modo lento" />
+                                                                <TextBlock Classes="muted" FontSize="11.5" Text="{Binding ModeText}" />
+                                                            </StackPanel>
+                                                            <ToggleSwitch Grid.Column="2" IsChecked="{Binding AltManual}" OnContent="" OffContent=""
+                                                                          MinWidth="0" AutomationProperties.Name="Ligar modo lento agora" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto">
+                                                            <TextBlock Classes="muted down" FontSize="12" Text="↓ Download (KB/s)" Margin="0,0,0,5" />
+                                                            <TextBlock Grid.Column="2" Classes="muted up" FontSize="12" Text="↑ Upload (KB/s)" Margin="0,0,0,5" />
+                                                            <NumericUpDown Grid.Row="1" Classes="limit" Value="{Binding AltDownloadKiB}"
+                                                                           AutomationProperties.Name="Limite de download no modo lento" />
+                                                            <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="limit" Value="{Binding AltUploadKiB}"
+                                                                           AutomationProperties.Name="Limite de upload no modo lento" />
+                                                        </Grid>
+
+                                                        <Border Height="1" Background="{DynamicResource TrxLineBrush}" />
+                                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                                            <c:LucideIcon Data="{StaticResource IconClock}" Width="16" Height="16"
+                                                                          Foreground="{DynamicResource TrxSoftBrush}" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Margin="9,0,0,0" FontSize="13" VerticalAlignment="Center"
+                                                                       Text="Ligar sozinho no horário" />
+                                                            <ToggleSwitch Grid.Column="2" IsChecked="{Binding ScheduleEnabled}" OnContent="" OffContent=""
+                                                                          MinWidth="0" AutomationProperties.Name="Ligar no horário" />
+                                                        </Grid>
+                                                        <StackPanel Spacing="10" IsEnabled="{Binding ScheduleEnabled}">
+                                                            <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto">
+                                                                <TextBlock Classes="muted" FontSize="12" Text="Das" Margin="0,0,0,5" />
+                                                                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Até" Margin="0,0,0,5" />
+                                                                <TimePicker Grid.Row="1" SelectedTime="{Binding Start}" ClockIdentifier="24HourClock"
+                                                                            MinuteIncrement="15" MinWidth="0" HorizontalAlignment="Stretch"
+                                                                            AutomationProperties.Name="Início do modo lento" />
+                                                                <TimePicker Grid.Row="1" Grid.Column="2" SelectedTime="{Binding End}" ClockIdentifier="24HourClock"
+                                                                            MinuteIncrement="15" MinWidth="0" HorizontalAlignment="Stretch"
+                                                                            AutomationProperties.Name="Fim do modo lento" />
+                                                            </Grid>
+                                                            <ItemsControl ItemsSource="{Binding Days}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:DayViewModel">
+                                                                        <ToggleButton Classes="day" Content="{Binding Letter}" IsChecked="{Binding IsOn}"
+                                                                                      HorizontalAlignment="Center" ToolTip.Tip="{Binding Name}"
+                                                                                      AutomationProperties.Name="{Binding Name}" />
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Classes="muted" FontSize="11.5" Text="{Binding ScheduleText}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <Button Classes="secondary" HorizontalAlignment="Left" Command="{Binding ClearLimitsCommand}"
+                                                        Content="Tirar os limites normais" AutomationProperties.Name="Tirar os limites" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

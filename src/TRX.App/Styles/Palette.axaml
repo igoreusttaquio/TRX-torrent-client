@@ -25,6 +25,8 @@
     <SolidColorBrush x:Key="TrxSoftBrush" Color="#A9B3C1" />
     <SolidColorBrush x:Key="TrxDoneBrush" Color="#0F8F82" />
     <SolidColorBrush x:Key="TrxCurrentLightBrush" Color="#5FE0D1" />
+    <SolidColorBrush x:Key="TrxHoverBrush" Color="#222C3A" />
+    <SolidColorBrush x:Key="TrxSlowBackBrush" Color="#3A2E14" />
 
     <!-- Nota de saúde -->
     <SolidColorBrush x:Key="HealthFastBrush" Color="#5FE0D1" />

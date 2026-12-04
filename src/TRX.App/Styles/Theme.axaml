@@ -108,6 +108,65 @@
         <Setter Property="Height" Value="28" />
     </Style>
 
+    <!-- Botão de ligar e desligar só com ícone (modo lento) -->
+    <Style Selector="ToggleButton.icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
+    <!-- Dias da semana no horário -->
+    <Style Selector="ToggleButton.day">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{DynamicResource TrxTrackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TrxMutedBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.day:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
+    <!-- Painel que abre ao lado (limites de velocidade) -->
+    <Style Selector="FlyoutPresenter.panel">
+        <Setter Property="Background" Value="{DynamicResource TrxPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TrxLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="MaxWidth" Value="420" />
+        <Setter Property="MaxHeight" Value="760" />
+    </Style>
+    <Style Selector="NumericUpDown.limit">
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="10000000" />
+        <Setter Property="Increment" Value="100" />
+        <Setter Property="FormatString" Value="0" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TextBlock.slow">
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+
     <!-- Filtros da barra lateral -->
     <Style Selector="Button.filter">
         <Setter Property="Background" Value="Transparent" />

@@ -4,6 +4,13 @@
         Ícones do Lucide (https://lucide.dev, licença ISC), grade 24×24, desenhados pelo
         contorno com o controle LucideIcon. Círculos e retângulos viraram caminhos.
     -->
+    <StreamGeometry x:Key="IconGauge">M12 14l4-4 M3.34 19a10 10 0 1 1 17.32 0</StreamGeometry>
+    <StreamGeometry x:Key="IconSnail">M2 13a6 6 0 1 0 12 0a4 4 0 1 0-8 0a2 2 0 0 0 4 0 M2 13a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M2 21h12c4.4 0 8-3.6 8-8V7a2 2 0 1 0-4 0v6 M18 3l1.1 2.2 M22 3l-1.1 2.2</StreamGeometry>
+    <StreamGeometry x:Key="IconSliders">M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4</StreamGeometry>
+    <StreamGeometry x:Key="IconClock">M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M12 6v6l4 2</StreamGeometry>
+    <StreamGeometry x:Key="IconSun">M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41</StreamGeometry>
+    <StreamGeometry x:Key="IconMoon">M12 3a6 6 0 0 0 9 9a9 9 0 1 1-9-9Z</StreamGeometry>
+    <StreamGeometry x:Key="IconMonitor">M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 21h8 M12 17v4</StreamGeometry>
     <StreamGeometry x:Key="IconPlay">M6 3L20 12L6 21Z</StreamGeometry>
     <StreamGeometry x:Key="IconPause">M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z</StreamGeometry>
     <StreamGeometry x:Key="IconFolder">M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z</StreamGeometry>

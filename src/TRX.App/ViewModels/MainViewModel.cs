@@ -68,6 +68,7 @@ public partial class MainViewModel : ViewModelBase
         manager.MagnetFailed += (_, text) => Dispatcher.UIThread.Post(() => ShowMessage("O magnet não deu certo: " + text));
 
         DownloadFolder = manager.DefaultDownloadDirectory;
+        Bandwidth = new BandwidthViewModel(manager);
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh());
         _timer.Start();
         Refresh();
@@ -79,6 +80,7 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Links magnet esperando os metadados.</summary>
     public ObservableCollection<MagnetItemViewModel> Magnets { get; } = [];
     public IReadOnlyList<FilterViewModel> Filters { get; }
+    public BandwidthViewModel Bandwidth { get; }
     public IReadOnlyList<string> SortOptions { get; } = ["Adicionados por último", "Nome", "Progresso", "Velocidade"];
 
     [ObservableProperty] public partial bool IsEmpty { get; set; } = true;
@@ -237,6 +239,7 @@ public partial class MainViewModel : ViewModelBase
         {
             await _manager.LoadAsync();
             DownloadFolder = _manager.DefaultDownloadDirectory;
+            Bandwidth.Reload();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -327,7 +330,7 @@ public partial class MainViewModel : ViewModelBase
 
         IsEmpty = _all.Count == 0 && Magnets.Count == 0;
         HasMagnets = Magnets.Count > 0;
-        NoMatches = !IsEmpty && Downloads.Count == 0;
+        NoMatches = _all.Count > 0 && Downloads.Count == 0;
         foreach (var filter in Filters)
             filter.Count = filter.Id == "all" ? _all.Count : _all.Count(i => i.Category == filter.Id);
         if (SelectedItem is null && Downloads.Count > 0)
@@ -342,6 +345,7 @@ public partial class MainViewModel : ViewModelBase
         Details?.Refresh();
         foreach (var magnet in Magnets)
             magnet.Refresh();
+        Bandwidth.Refresh();
 
         var down = _all.Sum(d => d.Speed);
         var up = _all.Sum(d => d.UploadSpeed);
