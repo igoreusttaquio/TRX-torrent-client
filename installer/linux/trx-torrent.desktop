@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=TRX Torrent
+GenericName=Cliente BitTorrent
+GenericName[en]=BitTorrent Client
+Comment=Baixe torrents e assista enquanto baixa
+Comment[en]=Download torrents and watch while downloading
+Exec=/usr/bin/trx-torrent %U
+Icon=trx-torrent
+Terminal=false
+Categories=Network;FileTransfer;P2P;
+Keywords=torrent;magnet;bittorrent;download;
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;
+StartupWMClass=TRX

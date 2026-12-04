@@ -484,3 +484,5 @@ $RECYCLE.BIN/
 # Cópias soltas do logo na raiz (os originais ficam em "TRX Torrent logo/")
 /trx-icone-app-512.png
 /trx-logo-escuro.png
+publish/
+dist/

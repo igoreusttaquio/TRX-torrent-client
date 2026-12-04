@@ -83,8 +83,9 @@ public sealed class UpdateService
         {
             Process.Start(new ProcessStartInfo(installer)
             {
-                // /RELAUNCH=1 é lido pelo [Run] do instalador para reabrir o app no fim.
-                Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1",
+                // /RELAUNCH=1 é lido pelo [Run] do instalador para reabrir o app no fim; /NORESTARTAPPLICATIONS
+                // evita que o Restart Manager abra uma segunda cópia.
+                Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /RELAUNCH=1",
                 UseShellExecute = true, // pede elevação (UAC) se o instalador precisar
             });
             return;

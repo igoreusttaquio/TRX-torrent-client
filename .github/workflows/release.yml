@@ -1,0 +1,190 @@
+# Publica uma versão: empurre uma tag "v1.2.3".
+#   git tag v1.2.3 && git push origin v1.2.3
+#
+# Gera o instalador do Windows (Inno Setup), o .deb e o .tar.gz do Linux, a lista
+# SHA256SUMS.txt e a assinatura dela. O app só aceita uma atualização assinada pela
+# chave do secret UPDATE_SIGNING_KEY (a pública está em src/TRX.Core/Updates/UpdateKey.cs).
+#
+# "Run workflow" à mão (sem tag) só monta os instaladores, para conferir, sem publicar.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Inno Setup fixado na versão e no hash do pacote (mesmo cuidado das dependências do NuGet).
+  INNO_VERSION: 6.7.3
+  INNO_SHA256: f780898e402ff80612cc8d9fcb8c6e02932bd1cb4c900ffdaa31f9341cfb49f4
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.0.0-teste.${GITHUB_RUN_NUMBER}"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Tag inválida: $GITHUB_REF_NAME (use v1.2.3)"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test TRX.slnx -c Release --filter "Category!=Network"
+
+  windows:
+    needs: [version, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Publicar o app (win-x64, com o runtime junto)
+        shell: pwsh
+        run: |
+          dotnet publish src/TRX.App -c Release -r win-x64 --self-contained true `
+            -p:Version=${{ needs.version.outputs.version }} -p:TrxRepository=${{ github.repository }} `
+            -p:DebugType=none -o publish/win-x64
+          Get-ChildItem publish/win-x64 -Recurse -Filter *.pdb | Remove-Item
+      - name: Baixar o Inno Setup (fixado)
+        shell: pwsh
+        run: |
+          $pkg = "$env:RUNNER_TEMP/innosetup.nupkg"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/tools.innosetup/$env:INNO_VERSION/tools.innosetup.$env:INNO_VERSION.nupkg" -OutFile $pkg
+          $hash = (Get-FileHash $pkg -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:INNO_SHA256) { throw "Hash do Inno Setup não confere: $hash" }
+          Expand-Archive $pkg "$env:RUNNER_TEMP/inno"
+      - name: Montar o instalador
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP/inno/tools/ISCC.exe" /Q `
+            "/DAppVersion=${{ needs.version.outputs.version }}" `
+            "/DRepository=${{ github.repository }}" `
+            "/DSourceDir=$PWD\publish\win-x64" "/DOutputDir=$PWD\dist" installer\windows\trx.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou ($LASTEXITCODE)" }
+      - name: Testar instalar e desinstalar
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\trx-install"
+          Start-Process dist\TRX-Torrent-Setup-x64.exe -Wait -ArgumentList "/VERYSILENT", "/CURRENTUSER", "/DIR=$dir", "/LOG=$env:RUNNER_TEMP\install.log"
+          if (-not (Test-Path "$dir\TRX.exe")) { Get-Content "$env:RUNNER_TEMP\install.log"; throw "TRX.exe não foi instalado" }
+          $installed = (Get-Item "$dir\TRX.exe").VersionInfo.ProductVersion
+          Write-Host "Instalado: $installed"
+          if (-not (Test-Path "HKCU:\Software\Classes\magnet\shell\open\command")) { throw "magnet: não foi associado" }
+          Start-Process "$dir\unins000.exe" -Wait -ArgumentList "/VERYSILENT"
+          Start-Sleep 3
+          if (Test-Path "$dir\TRX.exe") { throw "A desinstalação deixou o TRX.exe" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/TRX-Torrent-Setup-x64.exe
+          if-no-files-found: error
+
+  linux:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Publicar o app (linux-x64, com o runtime junto)
+        run: |
+          dotnet publish src/TRX.App -c Release -r linux-x64 --self-contained true \
+            -p:Version=${{ needs.version.outputs.version }} -p:TrxRepository=${{ github.repository }} \
+            -p:DebugType=none -o publish/linux-x64
+      - name: Montar .deb e .tar.gz
+        env:
+          TRX_REPOSITORY: ${{ github.repository }}
+        run: installer/linux/build-deb.sh "${{ needs.version.outputs.version }}" publish/linux-x64 dist
+      - name: Testar instalar e desinstalar o .deb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./dist/trx-torrent_amd64.deb
+          test -x /opt/trx-torrent/TRX
+          desktop-file-validate /usr/share/applications/trx-torrent.desktop || true
+          sudo apt-get remove -y -qq trx-torrent
+          test ! -e /opt/trx-torrent/TRX
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: |
+            dist/trx-torrent_amd64.deb
+            dist/trx-torrent-linux-x64.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [version, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # criar a release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Hashes e assinatura
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          cd dist
+          sha256sum TRX-Torrent-Setup-x64.exe trx-torrent_amd64.deb trx-torrent-linux-x64.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::warning::Sem o secret UPDATE_SIGNING_KEY: a versão sai sem assinatura e o app não se atualiza sozinho para ela."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.pem" -out SHA256SUMS.txt.sig SHA256SUMS.txt
+          rm -f "$RUNNER_TEMP/key.pem"
+          # Confere com a chave pública embutida no app: se o secret for de outra chave, para aqui.
+          sed -n '/BEGIN PUBLIC KEY/,/END PUBLIC KEY/p' ../src/TRX.Core/Updates/UpdateKey.cs | sed 's/^ *//' > "$RUNNER_TEMP/pub.pem"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/pub.pem" -signature SHA256SUMS.txt.sig SHA256SUMS.txt
+      - name: Notas da versão
+        run: |
+          {
+            echo "## Downloads"
+            echo
+            echo "| Sistema | Arquivo |"
+            echo "| --- | --- |"
+            echo "| Windows 10/11 (64 bits) | **TRX-Torrent-Setup-x64.exe** |"
+            echo "| Ubuntu, Debian, Mint | **trx-torrent_amd64.deb** (\`sudo apt install ./trx-torrent_amd64.deb\`) |"
+            echo "| Outras distribuições | **trx-torrent-linux-x64.tar.gz** (precisa da LibVLC do sistema) |"
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "Sem anúncios, sem telemetria, sem programas embutidos. Gerado pelo GitHub Actions a partir do commit ${GITHUB_SHA::7}."
+          } > notes.md
+      - name: Publicar no GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --title "TRX Torrent ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --generate-notes $prerelease
