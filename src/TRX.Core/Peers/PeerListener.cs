@@ -25,6 +25,12 @@ public sealed class PeerListener : IAsyncDisposable
     public int Port { get; private set; }
 
     /// <summary>
+    /// A porta que os outros devem usar, se o roteador abriu outra (UPnP). Vai nos anúncios a
+    /// trackers e ao DHT; null quando é a mesma de <see cref="Port"/>.
+    /// </summary>
+    public int? ExternalPort { get; set; }
+
+    /// <summary>
     /// Começa a escutar na primeira porta livre a partir de <paramref name="preferredPort"/>
     /// (tenta 10 portas; depois aceita qualquer uma que o sistema der).
     /// </summary>

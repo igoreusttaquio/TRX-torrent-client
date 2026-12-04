@@ -51,7 +51,8 @@ placar de saúde para cada torrent e atualização assinada.
 | **Detalhes de verdade** | Mapa de pedaços, peers e o programa que cada um usa, trackers e o gráfico de velocidade dos últimos minutos. |
 | **Claro ou escuro** | Segue o tema do sistema ou o que você escolher. |
 | **Atualiza sozinho** | O app avisa quando sai versão nova, mostra as novidades e, se você quiser, fecha, instala e abre de novo, sem perder os downloads. |
-| **Protocolo feito do zero** | Bencode, peer wire, trackers HTTP, DHT (BEP 5), metadados por magnet (BEP 9/10): tudo escrito em C#, sem biblioteca de BitTorrent. |
+| **Mais peers** | Trackers HTTP e UDP ao mesmo tempo, DHT e abertura automática da porta no roteador (UPnP), para outros peers conseguirem conectar em você. |
+| **Protocolo feito do zero** | Bencode, peer wire, trackers HTTP e UDP (BEP 15), DHT (BEP 5), metadados por magnet (BEP 9/10), UPnP: tudo escrito em C#, sem biblioteca de BitTorrent. |
 
 <table>
   <tr>
@@ -69,7 +70,7 @@ placar de saúde para cada torrent e atualização assinada.
 Clientes de torrent famosos já vieram com anúncios, programas de brinde e até mineradores de criptomoeda.
 O TRX foi pensado para que isso não aconteça, e para você poder conferir:
 
-- **Nada além do app.** Sem anúncios, sem telemetria, sem "ofertas" no instalador. O app só fala com peers, trackers, a DHT e, para procurar atualização, com `api.github.com`.
+- **Nada além do app.** Sem anúncios, sem telemetria, sem "ofertas" no instalador. O app só fala com peers, trackers, a DHT, o seu roteador (UPnP, para abrir a porta) e, para procurar atualização, com `api.github.com`.
 - **Instaladores feitos em público.** Cada versão sai do [GitHub Actions](.github/workflows/release.yml) a partir deste código, com o SHA-256 de cada arquivo publicado.
 - **Atualização assinada.** A lista de hashes de cada versão é assinada (ECDSA P-256). O app só instala uma versão nova se a assinatura bater com a chave embutida nele e o arquivo bater com o hash.
 - **Dependências travadas.** Lock files do NuGet e auditoria de vulnerabilidades no build. As actions da CI e o Inno Setup são fixados por hash.
@@ -122,6 +123,7 @@ dotnet run --project src/TRX.Cli -- <arquivo.torrent | link magnet> [pasta] [--p
 ```
 
 Para rodar o app sem mexer na sua lista de downloads, aponte `TRX_DATA_DIR` para outra pasta.
+`TRX_LOG=1` grava um diagnóstico em `trx.log` na pasta de dados, e `TRX --sair` fecha o TRX que estiver aberto.
 
 ## Estrutura
 
@@ -131,8 +133,9 @@ src/
     Bencode/       codificação dos .torrent e das mensagens
     Torrents/      metainfo, info hash, links magnet
     Peers/         peer wire, extensões (BEP 10) e metadados (BEP 9)
-    Trackers/      trackers HTTP
+    Trackers/      trackers HTTP e UDP
     Dht/           DHT (BEP 5): tabela de rotas e busca de peers
+    Network/       UPnP: abre a porta no roteador
     Downloads/     escolha de pedaços, streaming, gerenciador de downloads
     Storage/       gravação dos arquivos no disco
     Bandwidth/     limites de banda e modo lento por horário

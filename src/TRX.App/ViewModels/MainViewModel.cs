@@ -30,9 +30,10 @@ public partial class MainViewModel : ViewModelBase
     private long _sessionUp;
 
     public MainViewModel(DownloadManager manager, IWindowService window, PeerListener? listener = null,
-        TRX.Core.Dht.DhtNode? dht = null, UpdateService? updates = null)
+        TRX.Core.Dht.DhtNode? dht = null, UpdateService? updates = null, TRX.Core.Network.UpnpPortMapper? upnp = null)
     {
         _dht = dht;
+        _upnp = upnp;
         Update = updates is null ? null : new UpdateViewModel(updates, url => window.OpenUrlAsync(url));
         _manager = manager;
         _window = window;
@@ -127,6 +128,11 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty] public partial string PortText { get; set; } = "";
     [ObservableProperty] public partial bool IsListening { get; set; }
+
+    private readonly TRX.Core.Network.UpnpPortMapper? _upnp;
+    [ObservableProperty] public partial string RouterText { get; set; } = "";
+    [ObservableProperty] public partial string RouterTip { get; set; } = "";
+    [ObservableProperty] public partial bool IsRouterOpen { get; set; }
     [ObservableProperty] public partial string ConnectionsText { get; set; } = "";
     [ObservableProperty] public partial string DiskText { get; set; } = "";
     [ObservableProperty] public partial string DhtText { get; set; } = "";
@@ -421,7 +427,34 @@ public partial class MainViewModel : ViewModelBase
         var connections = _all.Where(i => i.IsRunning).Sum(i => i.Status.ConnectedPeers);
         ConnectionsText = connections == 1 ? "1 conexão" : $"{connections} conexões";
         DiskText = FreeSpace(DownloadFolder);
+        RefreshRouter();
         DhtText = _dht is null ? "" : _dht.NodeCount == 0 ? "DHT conectando" : $"DHT {Format.Count(_dht.NodeCount)} nós";
+    }
+
+    /// <summary>O que o UPnP conseguiu no roteador, para o rodapé.</summary>
+    private void RefreshRouter()
+    {
+        if (_upnp is null || _listener?.Port is not > 0)
+        {
+            RouterText = "";
+            return;
+        }
+        var port = _listener.Port;
+        var status = _upnp.Status;
+        var manual = $"Se poucos peers conseguirem conectar em você, ative o UPnP no roteador ou abra a porta {port} (TCP e UDP) nele à mão.";
+        IsRouterOpen = status.State == TRX.Core.Network.UpnpState.Mapped;
+        (RouterText, RouterTip) = status.State switch
+        {
+            TRX.Core.Network.UpnpState.Mapped => ("Porta aberta no roteador",
+                $"O roteador{(status.Router is { } name ? $" \"{name}\"" : "")} encaminha a porta {status.ExternalPort ?? port} (TCP e UDP) para a {port} deste computador, "
+                + "então outros peers conseguem conectar em você."
+                + (status.ExternalAddress is { } ip ? Environment.NewLine + $"IP na internet: {ip}" : "")),
+            TRX.Core.Network.UpnpState.Searching or TRX.Core.Network.UpnpState.Off => ("Abrindo a porta no roteador…",
+                "Procurando o roteador (UPnP) para abrir a porta e receber mais peers."),
+            TRX.Core.Network.UpnpState.NoRouter => ("Roteador sem UPnP",
+                (status.Message ?? "Nenhum roteador respondeu") + "." + Environment.NewLine + manual),
+            _ => ("Roteador não abriu a porta", (status.Message ?? "O roteador recusou") + "." + Environment.NewLine + manual),
+        };
     }
 
     private const int TrayLimit = 5;

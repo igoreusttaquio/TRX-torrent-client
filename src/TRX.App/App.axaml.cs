@@ -23,6 +23,7 @@ public partial class App : Application
     private HttpClient? _http;
     private PeerListener? _listener;
     private TRX.Core.Dht.DhtNode? _dht;
+    private TRX.Core.Network.UpnpPortMapper? _upnp;
     private bool _closing;
     private string? _installer;
     private System.Threading.Mutex? _runningMutex;
@@ -52,6 +53,13 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             UiSettings.Load();
+            // TRX_LOG=1 grava o diagnóstico (UPnP, trackers, fechar) em trx.log na pasta de dados.
+            if (Environment.GetEnvironmentVariable("TRX_LOG") == "1")
+            {
+                Directory.CreateDirectory(DataDirectory);
+                System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Path.Combine(DataDirectory, "trx.log")));
+                System.Diagnostics.Trace.AutoFlush = true;
+            }
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("TRX/0.1");
             // Recebe conexões de outros peers (upload). O Windows pode pedir permissão no firewall.
@@ -61,10 +69,16 @@ public partial class App : Application
             _dht = new TRX.Core.Dht.DhtNode(_listener.Port, stateFile: Path.Combine(DataDirectory, "dht.dat"));
             _dht.Start();
             _manager = new DownloadManager(DataDirectory, _http, listener: _listener, dht: _dht);
+            // Pede ao roteador (UPnP) para encaminhar a porta: mais peers conseguem conectar em nós.
+            _upnp = new TRX.Core.Network.UpnpPortMapper(_http);
+            var listener = _listener;
+            _upnp.StatusChanged += status => listener.ExternalPort =
+                status.State == TRX.Core.Network.UpnpState.Mapped && status.ExternalPort != listener.Port ? status.ExternalPort : null;
+            _upnp.Start(_listener.Port);
 
             var window = new MainWindow();
             var updates = new UpdateService(_http, DataDirectory);
-            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener, _dht, updates);
+            var viewModel = new MainViewModel(_manager, new WindowService(window), _listener, _dht, updates, _upnp);
             updates.CloseForUpdateRequested += installer =>
             {
                 // "Fechar e atualizar": fecha como sempre (grava tudo) e roda o instalador no fim.
@@ -97,6 +111,11 @@ public partial class App : Application
             _instance = new SingleInstance();
             _instance.Listen(args => Dispatcher.UIThread.Post(async () =>
             {
+                if (args.Contains(SingleInstance.ExitCommand))
+                {
+                    Exit(window);
+                    return;
+                }
                 ShowMain(window, viewModel, null);
                 if (args.Any(a => a != SingleInstance.ShowCommand))
                     await viewModel.AddFromArgumentsAsync(args);
@@ -273,9 +292,12 @@ public partial class App : Application
     private async Task ShutdownAsync()
     {
         await _manager!.DisposeAsync();
+        // Fecha a porta no roteador ao mesmo tempo que o resto para (no máximo 2 s).
+        var upnp = _upnp?.DisposeAsync().AsTask() ?? Task.CompletedTask;
         await _listener!.DisposeAsync();
         if (_dht is not null)
             await _dht.DisposeAsync();
+        await upnp;
     }
 
     private static void StartInstaller(string installer)

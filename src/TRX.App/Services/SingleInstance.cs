@@ -19,6 +19,9 @@ public sealed class SingleInstance : IDisposable
     /// <summary>Pedido vazio: só mostrar a janela.</summary>
     public const string ShowCommand = "--mostrar";
 
+    /// <summary>"TRX --sair": fecha o TRX que está rodando, gravando tudo (como Sair na bandeja).</summary>
+    public const string ExitCommand = "--sair";
+
     private readonly CancellationTokenSource _stop = new();
 
     private static string PipeName

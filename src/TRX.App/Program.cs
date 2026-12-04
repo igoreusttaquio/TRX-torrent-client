@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using System.Linq;
 
 namespace TRX.App;
 
@@ -14,6 +15,8 @@ sealed class Program
         // Já tem um TRX aberto (talvez na bandeja): entrega o .torrent ou magnet a ele e sai.
         if (Services.SingleInstance.TrySendToRunning(args))
             return;
+        if (args.Contains(Services.SingleInstance.ExitCommand))
+            return; // nada rodando para fechar
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

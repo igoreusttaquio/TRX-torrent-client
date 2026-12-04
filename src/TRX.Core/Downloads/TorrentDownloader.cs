@@ -98,7 +98,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
             return !wasComplete || _picker.IsComplete;
         }
     }
-    private int AnnouncedPort => _listener?.Port is > 0 and var port ? port : _options.Port;
+    private int AnnouncedPort => _listener?.ExternalPort ?? (_listener?.Port is > 0 and var port ? port : _options.Port);
 
     /// <summary>Peers conhecidos por outro meio (testes, DHT no futuro).</summary>
     public void AddPeers(IEnumerable<IPEndPoint> peers)

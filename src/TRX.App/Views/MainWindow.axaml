@@ -892,6 +892,15 @@
                         <TextBlock FontSize="12" Text="{Binding PortText}" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TrxCurrentLightBrush}" />
                     </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="{Binding RouterTip}"
+                                IsVisible="{Binding RouterText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <c:LucideIcon Data="{StaticResource IconLink}" Width="14" Height="14" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource TrxCurrentLightBrush}" IsVisible="{Binding IsRouterOpen}" />
+                        <c:LucideIcon Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource TrxSoftBrush}" IsVisible="{Binding !IsRouterOpen}" />
+                        <TextBlock FontSize="12" Text="{Binding RouterText}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TrxSoftBrush}" Classes.open="{Binding IsRouterOpen}" />
+                    </StackPanel>
                     <TextBlock Classes="muted" FontSize="12" Text="{Binding ConnectionsText}" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding DhtText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <c:LucideIcon Data="{StaticResource IconActivity}" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource TrxSoftBrush}" />
