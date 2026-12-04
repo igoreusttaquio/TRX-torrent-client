@@ -55,6 +55,21 @@ Nome escolhido: **TRX Torrent**. O logo tem três direções no [canvas de desig
 
 Tipografia: Space Grotesk no nome e nos títulos, Inter no texto da interface.
 
+## Segurança e confiança
+
+O uTorrent perdeu a confiança das pessoas com instaladores que traziam outros programas, anúncios e um minerador de criptomoeda escondido. O TRX se compromete com o contrário:
+
+- **Sem nada escondido**: sem anúncios, sem telemetria, sem programas de terceiros no instalador, sem mineração, sem "ofertas". O app só abre conexões de BitTorrent (peers, trackers e DHT).
+- **Código aberto e build público**: os instaladores saem da CI a partir do código público, com o SHA-256 de cada arquivo publicado junto. A meta é que o build seja reproduzível.
+- **Instaladores assinados**: Authenticode no Windows e notarização da Apple no macOS. Se um dia houver atualização automática, ela só instala pacotes assinados e com hash conferido.
+- **Dependências travadas**: o Core não tem nenhuma dependência. O app usa lock files do NuGet, e o build quebra se a auditoria achar uma vulnerabilidade moderada ou pior. A LibVLC acompanha as versões de segurança do VLC.
+- **Proteção contra o conteúdo baixado**:
+  - O app nunca executa o que baixa: só abre a pasta, e o player só aceita vídeo.
+  - Os arquivos recebem a marca da internet do Windows, então o SmartScreen confere programas e o Office abre documentos em modo protegido.
+  - Torrents que trazem programas, scripts, atalhos ou macros ganham um selo. Um programa no meio de um filme ou uma extensão disfarçada (`filme.mp4.exe`) é marcado como suspeito, com um aviso que fica na tela.
+  - Caminhos maliciosos no .torrent (`..`, nomes reservados) são recusados.
+- **Rede**: mensagens, metadados e respostas de tracker têm tamanho máximo. O bencode tem profundidade limitada, e os metadados recebidos são conferidos pelo SHA-1 antes de usar.
+
 ## Decisões em aberto e próximos passos
 
 - [ ] Exportar o logo B em SVG e PNG para o ícone do app
@@ -89,6 +104,8 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
    - Status: concluída. O Big Buck Bunny começou a tocar com 0,8% baixado, e o `trx-cli --peer` baixou a ISO só do app, com o SHA-256 oficial.
 5. **Extras**: DHT (BEP 5), links magnet (BEP 9), limite de banda por horário, instaladores para Windows, macOS e Linux, nota de saúde do torrent e controle pelo celular. O controle pelo celular não é mais uma página web local: ele segue o plano da parte 2 (`TRX Torrent Plano parte 2 app Android.md`), com o app Android TRX Remote em Flutter, a VPS como ponte (`src/TRX.Relay`), o módulo `src/TRX.Core/Remote` no desktop e pareamento por QR code com token.
    - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e os critérios de aceite das fases da parte 2 passam.
+   - Status: DHT, magnet, limite de banda por horário e nota de saúde prontos. O magnet do Ubuntu 24.04.5, sem tracker, achou 466 peers pelo DHT, baixou em 2 min 49 s e o SHA-256 bate. Falta: melhorias no player e os instaladores.
+   - Fora do escopo por ora: a parte 2 (app Android) fica para depois, por decisão do dono do projeto.
    - Ordem: primeiro a fase 4 e os demais itens desta fase 5. A parte 2 só começa quando não houver mais nenhuma pendência no plano principal. Leia a parte 2 antes de começá-la.
 
 **Identidade visual**: logo B do [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn), cores e fontes da seção Identidade.

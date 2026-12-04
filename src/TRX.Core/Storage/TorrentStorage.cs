@@ -15,6 +15,7 @@ public sealed class TorrentStorage : IDisposable
     private readonly string[] _paths;
     private readonly SafeFileHandle?[] _handles;
     private readonly bool[] _writable;
+    private readonly bool[] _marked;
     private readonly object _handleLock = new();
 
     public TorrentStorage(TorrentMetainfo torrent, string downloadDirectory)
@@ -24,6 +25,7 @@ public sealed class TorrentStorage : IDisposable
         _paths = torrent.Files.Select(f => ResolvePath(DownloadDirectory, f)).ToArray();
         _handles = new SafeFileHandle?[_paths.Length];
         _writable = new bool[_paths.Length];
+        _marked = new bool[_paths.Length];
     }
 
     public string DownloadDirectory { get; }
@@ -188,6 +190,12 @@ public sealed class TorrentStorage : IDisposable
                 FileShare.ReadWrite | FileShare.Delete, // o player do streaming lê enquanto gravamos
                 FileOptions.Asynchronous | FileOptions.RandomAccess);
             _writable[file] = write;
+            if (write && !_marked[file])
+            {
+                // Marca da internet: o Windows confere o arquivo antes de rodar ou abrir com macros.
+                Security.ZoneIdentifier.Mark(_paths[file]);
+                _marked[file] = true;
+            }
             return _handles[file]!;
         }
     }

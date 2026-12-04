@@ -288,10 +288,15 @@ public partial class MainViewModel : ViewModelBase
                 : "Não deu para abrir alguns arquivos:\n" + string.Join("\n", errors));
     }
 
-    private void ShowMessage(string text)
+    /// <summary>Mostra o aviso. Avisos de segurança (<paramref name="sticky"/>) só saem quando a pessoa fecha.</summary>
+    private void ShowMessage(string text) => ShowMessage(text, sticky: false);
+
+    private void ShowMessage(string text, bool sticky)
     {
         Message = text;
         _messageTimer?.Stop();
+        if (sticky)
+            return;
         _messageTimer = new DispatcherTimer(TimeSpan.FromSeconds(8), DispatcherPriority.Background, (_, _) =>
         {
             Message = null;
@@ -306,6 +311,10 @@ public partial class MainViewModel : ViewModelBase
             return;
         var item = CreateItem(download);
         _all.Insert(0, item);
+        // Recém-adicionado (não o que volta da lista salva) e com cara de golpe: avisa na hora.
+        if (item.IsSuspicious && DateTimeOffset.UtcNow - download.AddedAt < TimeSpan.FromMinutes(2))
+            ShowMessage($"Cuidado com \"{item.Name}\": parece filme ou música, mas traz um programa. "
+                        + "É o golpe mais comum em torrents. Não abra esse arquivo; veja a aba Arquivos.", sticky: true);
         UpdateVisible();
         SelectedItem ??= item;
     }

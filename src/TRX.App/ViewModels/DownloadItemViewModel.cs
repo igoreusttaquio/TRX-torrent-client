@@ -39,8 +39,39 @@ public partial class DownloadItemViewModel : ViewModelBase
             : download.Torrent.Name.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) ? "IconDisc"
             : download.Torrent.IsMultiFile ? "IconFolder"
             : "IconFile");
+        _risky = TRX.Core.Security.FileRisk.Assess(download.Torrent);
+        IsSuspicious = TRX.Core.Security.FileRisk.IsSuspicious(download.Torrent, _risky);
         Refresh();
     }
+
+    private readonly System.Collections.Generic.IReadOnlyList<TRX.Core.Security.RiskyFile> _risky;
+
+    /// <summary>O torrent traz programas, scripts, atalhos ou macros.</summary>
+    public bool HasRisk => _risky.Count > 0;
+
+    /// <summary>Programa no meio de mídia ou extensão disfarçada: quase sempre golpe.</summary>
+    public bool IsSuspicious { get; }
+
+    public bool IsRiskNotice => HasRisk && !IsSuspicious;
+    public string RiskLabel => IsSuspicious ? "SUSPEITO" : _risky.Count == 1 ? "1 PROGRAMA" : $"{_risky.Count} PROGRAMAS";
+
+    public string RiskTip
+    {
+        get
+        {
+            if (!HasRisk)
+                return "";
+            var first = _risky.FirstOrDefault(r => r.Kind == TRX.Core.Security.RiskKind.Disguised) ?? _risky[0];
+            var head = IsSuspicious
+                ? "Cuidado: este torrent parece mídia, mas traz um programa. É o golpe mais comum em torrents. Não abra esse arquivo."
+                : "Este torrent traz arquivos que executam código. Só abra se confiar em quem publicou.";
+            var more = _risky.Count > 1 ? $"\n…e mais {_risky.Count - 1}." : "";
+            return $"{head}\n\n{first.Name}: {first.Reason}{more}";
+        }
+    }
+
+    /// <summary>Motivo do risco de um arquivo, ou null.</summary>
+    public string? RiskReason(int index) => _risky.FirstOrDefault(r => r.Index == index)?.Reason;
 
     public ManagedDownload Download { get; }
     public string Name { get; }

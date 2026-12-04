@@ -284,6 +284,25 @@
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
+    <!-- Selo de arquivos que executam código -->
+    <Style Selector="Border.chip.risk">
+        <Setter Property="Background" Value="{DynamicResource TrxSlowBackBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthSlowLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource HealthSlowBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk.danger">
+        <Setter Property="Background" Value="{DynamicResource TrxErrorBackBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HealthRiskLineBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+    <Style Selector="Border.chip.risk.danger TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource HealthRiskBrush}" />
+    </Style>
+
     <!-- Nota de saúde -->
     <Style Selector="Border.health">
         <Setter Property="CornerRadius" Value="20" />

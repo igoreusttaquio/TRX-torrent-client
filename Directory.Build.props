@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Cadeia de dependências (para não virar outro uTorrent):
+    - Lock file: cada pacote fica preso a uma versão e a um hash. Uma troca no servidor do NuGet
+      não entra no build sem aparecer no diff. Na CI, restaure com RestoreLockedMode=true.
+    - Auditoria: o restore confere vulnerabilidades conhecidas em todos os pacotes, diretos e
+      indiretos. Gravidade moderada ou maior quebra o build.
+  -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

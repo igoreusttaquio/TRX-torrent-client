@@ -341,6 +341,13 @@
                                             <Border Classes="chip" IsVisible="{Binding IsPlaying}">
                                                 <TextBlock Text="TOCANDO" />
                                             </Border>
+                                            <Border Classes="chip risk" Classes.danger="{Binding IsSuspicious}" IsVisible="{Binding HasRisk}"
+                                                    ToolTip.Tip="{Binding RiskTip}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <c:LucideIcon Data="{StaticResource IconAlert}" Width="11" Height="11" StrokeThickness="2.4" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding RiskLabel}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Border>
                                             <Border Classes="health" IsVisible="{Binding HasHealth}"
                                                     Classes.fast="{Binding IsHealthFast}" Classes.good="{Binding IsHealthGood}"
                                                     Classes.slow="{Binding IsHealthSlow}" Classes.risk="{Binding IsHealthRisk}"
@@ -562,8 +569,14 @@
                                                                     <Grid ColumnDefinitions="*,110,280,110">
                                                                         <Grid ColumnDefinitions="Auto,*" Margin="0,0,16,0">
                                                                             <c:LucideIcon Data="{StaticResource IconFilm}" Foreground="{DynamicResource TrxMutedBrush}" IsVisible="{Binding IsVideo}" />
-                                                                            <c:LucideIcon Data="{StaticResource IconFile}" Foreground="{DynamicResource TrxMutedBrush}" IsVisible="{Binding !IsVideo}" />
-                                                                            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                                                            <c:LucideIcon Data="{StaticResource IconFile}" Foreground="{DynamicResource TrxMutedBrush}" IsVisible="{Binding IsPlainFile}" />
+                                                                            <c:LucideIcon Data="{StaticResource IconAlert}" Foreground="{DynamicResource HealthRiskBrush}" IsVisible="{Binding HasRisk}"
+                                                                                          ToolTip.Tip="{Binding RiskReason}" />
+                                                                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                                                                <TextBlock Text="{Binding RiskReason}" IsVisible="{Binding HasRisk}" FontSize="11.5"
+                                                                                           Foreground="{DynamicResource HealthRiskBrush}" />
+                                                                            </StackPanel>
                                                                         </Grid>
                                                                         <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{DynamicResource TrxSoftBrush}" />
                                                                         <Grid Grid.Column="2" ColumnDefinitions="*,56" Margin="0,0,20,0">

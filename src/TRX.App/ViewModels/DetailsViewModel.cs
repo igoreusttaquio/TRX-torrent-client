@@ -187,7 +187,13 @@ public partial class FileRowViewModel : ViewModelBase
         Length = file.Length;
         SizeText = Format.Bytes(file.Length);
         IsVideo = item.IsVideoFile(index);
+        RiskReason = item.RiskReason(index);
     }
+
+    /// <summary>Por que esse arquivo pede cuidado (programa, script…), ou null.</summary>
+    public string? RiskReason { get; }
+    public bool HasRisk => RiskReason is not null;
+    public bool IsPlainFile => !IsVideo && !HasRisk;
 
     public int Index { get; }
     public string Name { get; }
