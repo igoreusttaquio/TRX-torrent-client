@@ -319,7 +319,10 @@ public partial class MainViewModel : ViewModelBase
         // Recém-adicionado (não o que volta da lista salva) e com cara de golpe: avisa na hora.
         if (item.IsSuspicious && DateTimeOffset.UtcNow - download.AddedAt < TimeSpan.FromMinutes(2))
             ShowMessage($"Cuidado com \"{item.Name}\": parece filme ou música, mas traz um programa. "
-                        + "É o golpe mais comum em torrents. Não abra esse arquivo; veja a aba Arquivos.", sticky: true);
+                        + "É o golpe mais comum em torrents. "
+                        + (item.RiskSkipped
+                            ? "O TRX deixou o programa desmarcado: ele não vai ser baixado. Veja a aba Arquivos."
+                            : "Não abra esse arquivo; veja a aba Arquivos."), sticky: true);
         UpdateVisible();
         SelectedItem ??= item;
     }

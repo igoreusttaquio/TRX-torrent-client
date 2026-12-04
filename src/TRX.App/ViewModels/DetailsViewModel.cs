@@ -21,7 +21,8 @@ public partial class DetailsViewModel : ViewModelBase
         Item = item;
         var torrent = item.Download.Torrent;
         InfoHash = torrent.InfoHash.ToHex();
-        Files = [.. torrent.Files.Select((f, i) => new FileRowViewModel(item, f, i)).OrderByDescending(f => f.Length)];
+        Files = [.. torrent.Files.Select((f, i) => new FileRowViewModel(item, f, i, SetWanted)).OrderByDescending(f => f.Length)];
+        CanChooseFiles = Files.Count > 1;
         FilesCount = Files.Count.ToString();
         PiecesCount = Format.Count(torrent.PieceCount);
         Refresh();
@@ -36,6 +37,41 @@ public partial class DetailsViewModel : ViewModelBase
     public ObservableCollection<PeerRowViewModel> Peers { get; } = [];
     public ObservableCollection<TrackerRowViewModel> Trackers { get; } = [];
     public string FilesCount { get; }
+
+    /// <summary>Com um arquivo só não há o que escolher: as caixas somem.</summary>
+    public bool CanChooseFiles { get; }
+
+    [ObservableProperty] public partial string SelectionSummary { get; set; } = "";
+    [ObservableProperty] public partial bool IsPartial { get; set; }
+
+    private async void SetWanted(FileRowViewModel file, bool wanted)
+    {
+        try
+        {
+            await Item.Download.SetFileWantedAsync(file.Index, wanted);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Item.ReportError("Não deu para mudar a escolha: " + e.Message);
+        }
+        Refresh();
+    }
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task SelectAllAsync(string? which)
+    {
+        var download = Item.Download;
+        var selection = which switch
+        {
+            "none" => download.Selection.WithAll(false),
+            "safe" => Files.Aggregate(download.Selection.WithAll(true), (s, f) => f.HasRisk ? s.With(f.Index, false) : s),
+            _ => download.Selection.WithAll(true),
+        };
+        await download.SetSelectionAsync(selection);
+        Refresh();
+    }
+
+    public bool HasRiskyFiles => Files.Any(f => f.HasRisk);
     public string PiecesCount { get; }
 
     [ObservableProperty] public partial string Subtitle { get; set; } = "";
@@ -69,7 +105,9 @@ public partial class DetailsViewModel : ViewModelBase
 
         var have = details.Pieces.Count(p => p == PieceState.Have);
         SetFacts(
-            ("Tamanho", $"{Format.Bytes(torrent.TotalLength)} em {torrent.Files.Count} {(torrent.Files.Count == 1 ? "arquivo" : "arquivos")}"),
+            ("Tamanho", download.Selection.IsAll
+                ? $"{Format.Bytes(torrent.TotalLength)} em {torrent.Files.Count} {(torrent.Files.Count == 1 ? "arquivo" : "arquivos")}"
+                : $"{Format.Bytes(download.Selection.WantedBytes)} escolhidos de {Format.Bytes(torrent.TotalLength)}"),
             ("Pedaços", $"{PiecesCount} × {Format.Bytes(torrent.PieceLength)} ({Format.Count(have)} com você)"),
             ("Recebido", Format.Bytes(download.TotalDownloaded)),
             ("Enviado", Format.Bytes(download.TotalUploaded)),
@@ -80,8 +118,19 @@ public partial class DetailsViewModel : ViewModelBase
             ("Desperdiçado", details.WastedBytes == 0 ? "Nada" : $"{Format.Bytes(details.WastedBytes)} (pedaços com erro)"),
             ("Conexões", item.IsRunning ? $"{status.ConnectedPeers} conectados · {status.KnownPeers} conhecidos" : "—"));
 
+        var selection = download.Selection;
         foreach (var file in Files)
+        {
+            file.SetWantedSilently(selection.IsWanted(file.Index));
             file.Refresh(details.Pieces, torrent, item.IsPlaying);
+        }
+        IsPartial = !selection.IsAll;
+        var chosen = Files.Count - selection.SkippedCount;
+        SelectionSummary = selection.IsAll
+            ? $"Baixando todos os {Files.Count} arquivos · {Format.Bytes(torrent.TotalLength)}"
+            : chosen == 0
+                ? "Nenhum arquivo marcado: nada vai ser baixado"
+                : $"Baixando {chosen} de {Files.Count} arquivos · {Format.Bytes(selection.WantedBytes)} de {Format.Bytes(torrent.TotalLength)}";
 
         SyncPeers(details.Peers);
         SyncTrackers(details.Trackers);
@@ -176,10 +225,16 @@ public partial class FactViewModel(string key) : ViewModelBase
 public partial class FileRowViewModel : ViewModelBase
 {
     private readonly TorrentFile _file;
+    private readonly Action<FileRowViewModel, bool>? _setWanted;
+    private bool _syncing;
 
-    public FileRowViewModel(DownloadItemViewModel item, TorrentFile file, int index)
+    public FileRowViewModel(DownloadItemViewModel item, TorrentFile file, int index, Action<FileRowViewModel, bool>? setWanted = null)
     {
         _file = file;
+        _setWanted = setWanted;
+        _syncing = true;
+        IsWanted = item.Download.Selection.IsWanted(index);
+        _syncing = false;
         Index = index;
         // Em torrents de vários arquivos, o primeiro nível é a pasta do torrent: não repete.
         var parts = file.Path.Count > 1 && file.Path[0] == item.Download.Torrent.Name ? file.Path.Skip(1) : file.Path;
@@ -204,9 +259,32 @@ public partial class FileRowViewModel : ViewModelBase
     [ObservableProperty] public partial double Progress { get; set; }
     [ObservableProperty] public partial string ProgressText { get; set; } = "";
 
+    /// <summary>Marcado para baixar. Mudar pela caixa avisa o download.</summary>
+    [ObservableProperty] public partial bool IsWanted { get; set; }
+
+    partial void OnIsWantedChanged(bool value)
+    {
+        if (!_syncing)
+            _setWanted?.Invoke(this, value);
+    }
+
+    public void SetWantedSilently(bool wanted)
+    {
+        _syncing = true;
+        IsWanted = wanted;
+        _syncing = false;
+    }
+
     /// <summary>Soma a parte de cada pedaço baixado que cai dentro deste arquivo.</summary>
     public void Refresh(PieceState[] pieces, TorrentMetainfo torrent, bool playing)
     {
+        if (!IsWanted)
+        {
+            // Fora do download: o que estiver nos pedaços divididos fica guardado à parte, não no arquivo.
+            Progress = 0;
+            ProgressText = "Fora";
+            return;
+        }
         if (_file.Length == 0 || pieces.Length == 0)
         {
             Progress = 100;

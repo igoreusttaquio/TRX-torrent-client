@@ -66,9 +66,16 @@ public partial class DownloadItemViewModel : ViewModelBase
                 ? "Cuidado: este torrent parece mídia, mas traz um programa. É o golpe mais comum em torrents. Não abra esse arquivo."
                 : "Este torrent traz arquivos que executam código. Só abra se confiar em quem publicou.";
             var more = _risky.Count > 1 ? $"\n…e mais {_risky.Count - 1}." : "";
-            return $"{head}\n\n{first.Name}: {first.Reason}{more}";
+            var selection = Download.Selection;
+            var skipped = _risky.All(r => !selection.IsWanted(r.Index))
+                ? "\n\nEsses arquivos estão desmarcados e não vão ser baixados. Para baixar mesmo assim, marque na aba Arquivos."
+                : "";
+            return $"{head}\n\n{first.Name}: {first.Reason}{more}{skipped}";
         }
     }
+
+    /// <summary>Todos os arquivos de risco estão fora do download.</summary>
+    public bool RiskSkipped => HasRisk && _risky.All(r => !Download.Selection.IsWanted(r.Index));
 
     /// <summary>Motivo do risco de um arquivo, ou null.</summary>
     public string? RiskReason(int index) => _risky.FirstOrDefault(r => r.Index == index)?.Reason;
@@ -97,9 +104,14 @@ public partial class DownloadItemViewModel : ViewModelBase
     /// <summary>Mensagem de erro para a janela principal mostrar (por exemplo, player indisponível).</summary>
     public event Action<string>? ErrorRaised;
 
+    public void ReportError(string message) => ErrorRaised?.Invoke(message);
+
     [ObservableProperty] public partial double Progress { get; set; }
     [ObservableProperty] public partial string ProgressText { get; set; } = "";
     [ObservableProperty] public partial string SizeText { get; set; } = "";
+
+    /// <summary>"3 de 4 arquivos" quando parte do torrent ficou de fora; vazio se baixa tudo.</summary>
+    [ObservableProperty] public partial string SelectionText { get; set; } = "";
     [ObservableProperty] public partial string StatusText { get; set; } = "";
     [ObservableProperty] public partial string DownText { get; set; } = "";
     [ObservableProperty] public partial string UpText { get; set; } = "";
@@ -143,6 +155,10 @@ public partial class DownloadItemViewModel : ViewModelBase
         SizeText = status.Progress >= 1
             ? Format.Bytes(status.TotalBytes)
             : $"{Format.Bytes(status.BytesVerified)} de {Format.Bytes(status.TotalBytes)}";
+
+        var selection = Download.Selection;
+        var files = Download.Torrent.Files.Count;
+        SelectionText = selection.IsAll ? "" : $"{files - selection.SkippedCount} de {files} arquivos";
 
         IsRunning = Download.IsRunning;
         IsChecking = status.State == DownloadState.Checking;
