@@ -5,7 +5,7 @@
   // ---------- Repositório ----------
   // No GitHub Pages (dono.github.io/repo) descobre o repositório pelo endereço;
   // em qualquer outro lugar usa o padrão abaixo.
-  const FALLBACK = 'igoreusttaquio/trx-torrent';
+  const FALLBACK = 'igoreusttaquio/TRX-torrent-client';
   const repo = (() => {
     const host = location.hostname;
     const first = location.pathname.split('/').filter(Boolean)[0];

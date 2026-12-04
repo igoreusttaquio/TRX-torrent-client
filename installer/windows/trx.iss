@@ -18,7 +18,7 @@
   #define OutputDir "..\..\dist"
 #endif
 #ifndef Repository
-  #define Repository "igoreusttaquio/trx-torrent"
+  #define Repository "igoreusttaquio/TRX-torrent-client"
 #endif
 
 #define AppName "TRX Torrent"

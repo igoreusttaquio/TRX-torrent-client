@@ -51,7 +51,7 @@ Installed-Size: $SIZE_KB
 Depends: libc6, libstdc++6, libgcc-s1, zlib1g, libssl3 | libssl3t64, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libx11-6, libice6, libsm6, libvlc5, vlc-plugin-base
 Recommends: vlc-plugin-video-output, policykit-1 | pkexec
 Maintainer: TRX Torrent <trx-torrent@users.noreply.github.com>
-Homepage: https://github.com/${TRX_REPOSITORY:-igoreusttaquio/trx-torrent}
+Homepage: https://github.com/${TRX_REPOSITORY:-igoreusttaquio/TRX-torrent-client}
 Description: Cliente BitTorrent leve, com player embutido
  Baixa por arquivo .torrent ou link magnet (com DHT), mostra a saúde de cada
  torrent e toca vídeos enquanto baixam. Sem anúncios, sem telemetria e sem

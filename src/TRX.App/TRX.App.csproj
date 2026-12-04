@@ -9,7 +9,7 @@
     <Version>0.1.0</Version>
     <Product>TRX Torrent</Product>
     <!-- Repositório do GitHub onde o app procura versões novas. A CI troca pelo repositório real. -->
-    <TrxRepository Condition="'$(TrxRepository)' == ''">igoreusttaquio/trx-torrent</TrxRepository>
+    <TrxRepository Condition="'$(TrxRepository)' == ''">igoreusttaquio/TRX-torrent-client</TrxRepository>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- LibVLC: só a versão Windows x64 (a de x86 e ARM somaria 200 MB). No Linux vem do sistema (pacote vlc). -->
     <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
