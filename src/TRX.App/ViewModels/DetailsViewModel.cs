@@ -387,7 +387,8 @@ public partial class TrackerRowViewModel(string url) : ViewModelBase
             TrackerState.Error => "Erro",
             TrackerState.Unsupported => "Não suportado",
             TrackerState.Stopped => "Parado",
-            _ => "Reserva",
+            TrackerState.Updating => "Anunciando",
+            _ => "Aguardando",
         };
         IsWorking = info.State == TrackerState.Working;
         IsError = info.State == TrackerState.Error;

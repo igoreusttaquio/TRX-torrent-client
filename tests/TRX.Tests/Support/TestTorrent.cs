@@ -42,6 +42,13 @@ public sealed class TestTorrent
         => CreateWithSeed(1234, pieceLength, files);
 
     public static TestTorrent CreateWithSeed(int seed, int pieceLength, params (string Path, int Length)[] files)
+        => Build(seed, pieceLength, "http://127.0.0.1:1/announce", files);
+
+    /// <summary>Torrent que anuncia em <paramref name="announce"/> (por exemplo um tracker UDP de teste).</summary>
+    public static TestTorrent CreateWithTracker(string announce, int pieceLength, params (string Path, int Length)[] files)
+        => Build(1234, pieceLength, announce, files);
+
+    private static TestTorrent Build(int seed, int pieceLength, string announce, (string Path, int Length)[] files)
     {
         var random = new Random(seed);
         var data = files.Select(f =>
@@ -82,7 +89,7 @@ public sealed class TestTorrent
 
         var bytes = BencodeEncoder.Encode(new BDictionary
         {
-            ["announce"] = new BString("http://127.0.0.1:1/announce"),
+            ["announce"] = new BString(announce),
             ["info"] = info,
         });
         return new TestTorrent(bytes, TorrentMetainfo.Parse(bytes), content, data);

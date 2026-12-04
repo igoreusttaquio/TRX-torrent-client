@@ -49,7 +49,7 @@ public sealed class PendingMagnet
 
     internal void Cancel() => _cts.Cancel();
 
-    internal async Task<byte[]> FetchAsync(HttpClient? http, DhtNode? dht, int port, CancellationToken cancellationToken)
+    internal async Task<byte[]> FetchAsync(HttpClient? http, bool useTrackers, DhtNode? dht, int port, CancellationToken cancellationToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _cts.Token);
         var token = linked.Token;
@@ -58,9 +58,12 @@ public sealed class PendingMagnet
         _fetcher = new MetadataFetcher(Link.InfoHash, peerId);
 
         var sources = new List<Task>();
-        if (http is not null)
-            foreach (var tracker in Link.Trackers.Where(t => t.Scheme is "http" or "https"))
-                sources.Add(TrackerLoopAsync(new HttpTrackerClient(http), tracker, peerId, port, token));
+        if (useTrackers)
+        {
+            var client = new TrackerClient(http);
+            foreach (var tracker in Link.Trackers.Where(t => t.Scheme == "udp" || (t.Scheme is "http" or "https" && http is not null)).Take(12))
+                sources.Add(TrackerLoopAsync(client, tracker, peerId, port, token));
+        }
         if (dht is not null)
             sources.Add(DhtLoopAsync(dht, token));
         if (sources.Count == 0 && Link.Peers.Count == 0)
@@ -90,7 +93,7 @@ public sealed class PendingMagnet
         }
     }
 
-    private async Task TrackerLoopAsync(HttpTrackerClient client, Uri url, byte[] peerId, int port, CancellationToken token)
+    private async Task TrackerLoopAsync(TrackerClient client, Uri url, byte[] peerId, int port, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {

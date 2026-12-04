@@ -23,8 +23,10 @@ public enum TrackerState
     Waiting,
     Working,
     Error,
-    /// <summary>Protocolo que o TRX ainda não fala (UDP).</summary>
+    /// <summary>Protocolo que o TRX não fala (por exemplo wss://).</summary>
     Unsupported,
+    /// <summary>Anúncio em andamento (primeira vez ou depois de um erro).</summary>
+    Updating,
     /// <summary>O download está parado.</summary>
     Stopped,
 }

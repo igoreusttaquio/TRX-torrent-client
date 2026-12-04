@@ -217,7 +217,7 @@ public sealed class DownloadManager : IAsyncDisposable
         try
         {
             var port = _listener?.Port is > 0 and var p ? p : _options.Port;
-            var info = await magnet.FetchAsync(_options.UseTrackers ? _httpClient : null, _dht, port, _closing.Token)
+            var info = await magnet.FetchAsync(_httpClient, _options.UseTrackers, _dht, port, _closing.Token)
                 .ConfigureAwait(false);
             var bytes = TorrentMetainfo.BuildTorrentFile(info, magnet.Link.InfoHash, magnet.Link.Trackers);
             lock (_gate)

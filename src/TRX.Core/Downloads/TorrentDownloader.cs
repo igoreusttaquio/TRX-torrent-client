@@ -16,7 +16,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
 
     private readonly TorrentMetainfo _torrent;
     private readonly DownloadOptions _options;
-    private readonly HttpTrackerClient? _tracker;
+    private readonly TrackerClient? _tracker;
     private readonly PeerListener? _listener;
     private readonly Dht.DhtNode? _dht;
     private readonly TorrentStorage _storage;
@@ -61,14 +61,13 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         _storage.SetSelection(_selection);
         foreach (var url in torrent.Trackers.SelectMany(tier => tier).Distinct())
         {
-            var supported = url.Scheme is "http" or "https";
+            var supported = url.Scheme == "udp" || (url.Scheme is "http" or "https" && httpClient is not null);
             _trackers.TryAdd(url.ToString(), new TrackerInfo(url.ToString(),
                 !_options.UseTrackers ? TrackerState.Stopped : supported ? TrackerState.Waiting : TrackerState.Unsupported,
-                supported ? null : "UDP ainda não é suportado", null, null, 0, null));
+                supported ? null : $"Tipo de tracker não suportado ({url.Scheme})", null, null, 0, null));
         }
         if (_options.UseTrackers)
-            _tracker = new HttpTrackerClient(httpClient ?? throw new ArgumentNullException(nameof(httpClient),
-                "Com trackers ligados é preciso um HttpClient."));
+            _tracker = new TrackerClient(httpClient);
     }
 
     public TorrentMetainfo Torrent => _torrent;
@@ -262,28 +261,44 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         }
     }
 
+    /// <summary>No máximo quantos trackers anunciar ao mesmo tempo (alguns torrents trazem dezenas).</summary>
+    private const int MaxTrackers = 12;
+
+    private List<Uri> AnnounceUrls()
+    {
+        lock (_gate)
+            return [.. _torrent.Trackers.SelectMany(tier => tier)
+                .Where(u => _trackers.TryGetValue(u.ToString(), out var t) && t.State != TrackerState.Unsupported)
+                .Distinct()
+                .Take(MaxTrackers)];
+    }
+
+    /// <summary>Anuncia a todos os trackers em paralelo, cada um no seu ritmo.</summary>
     private async Task TrackerLoopAsync(CancellationToken token)
     {
-        var urls = _torrent.Trackers.SelectMany(tier => tier)
-            .Where(u => u.Scheme is "http" or "https")
-            .ToList();
+        var urls = AnnounceUrls();
         if (urls.Count == 0)
         {
             lock (_gate)
-                _lastTrackerError = "O torrent não tem tracker HTTP (UDP e DHT entram depois).";
+                _lastTrackerError = _torrent.Trackers.Count == 0 ? null : "Nenhum tracker deste torrent é suportado.";
             return;
         }
+        await Task.WhenAll(urls.Select(url => OneTrackerLoopAsync(url, token))).ConfigureAwait(false);
+    }
 
+    private async Task OneTrackerLoopAsync(Uri url, CancellationToken token)
+    {
         var trackerEvent = TrackerEvent.Started;
-        var attempt = 0;
+        var failures = 0;
         var nextAnnounce = DateTimeOffset.MinValue;
+        var completedSent = false;
         while (!token.IsCancellationRequested)
         {
             // Ao completar, avisa o tracker na hora, sem esperar o intervalo.
-            bool completedNow;
+            bool complete;
             lock (_gate)
-                completedNow = _picker!.IsComplete && !_completedAnnounced;
-            if (completedNow && trackerEvent == TrackerEvent.None)
+                complete = _picker!.IsComplete;
+            if (complete && !completedSent && trackerEvent == TrackerEvent.None && failures == 0)
             {
                 trackerEvent = TrackerEvent.Completed;
                 nextAnnounce = DateTimeOffset.MinValue;
@@ -291,14 +306,22 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
 
             if (DateTimeOffset.UtcNow < nextAnnounce)
             {
-                await Task.Delay(LoopInterval * 2, token).ConfigureAwait(false);
+                try
+                {
+                    await Task.Delay(LoopInterval * 2, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
                 continue;
             }
 
-            var url = urls[attempt++ % urls.Count];
             try
             {
+                SetTracker(url, t => t with { State = t.State == TrackerState.Working ? t.State : TrackerState.Updating, NextAnnounce = null });
                 var response = await _tracker!.AnnounceAsync(url, CreateRequest(trackerEvent), token).ConfigureAwait(false);
+                failures = 0;
                 SetTracker(url, t => t with
                 {
                     State = TrackerState.Working,
@@ -308,28 +331,38 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                     PeersReceived = response.Peers.Count,
                 });
                 if (trackerEvent == TrackerEvent.Completed)
+                {
+                    completedSent = true;
                     lock (_gate)
                         _completedAnnounced = true;
+                }
                 trackerEvent = TrackerEvent.None;
                 AddPeers(response.Peers);
                 lock (_gate)
                     _lastTrackerError = null;
 
-                // Com poucos peers, pergunta de novo mais cedo (respeitando o mínimo do tracker)
-                // e passa para o próximo tracker da lista. Senão fica no que funcionou.
+                // Com poucos peers, pergunta de novo mais cedo (respeitando o mínimo do tracker).
                 var few = GetStatus().KnownPeers < 5;
-                nextAnnounce = DateTimeOffset.UtcNow + (few ? response.MinInterval ?? TimeSpan.FromMinutes(1) : response.Interval);
+                var wait = few ? response.MinInterval ?? TimeSpan.FromMinutes(2) : response.Interval;
+                nextAnnounce = DateTimeOffset.UtcNow + (wait < TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : wait);
                 var next = nextAnnounce;
                 SetTracker(url, t => t with { NextAnnounce = next });
-                if (!few)
-                    attempt--;
             }
             catch (TrackerException e)
             {
+                failures++;
                 lock (_gate)
-                    _lastTrackerError = e.Message;
-                SetTracker(url, t => t with { State = TrackerState.Error, Message = e.Message, NextAnnounce = null });
-                nextAnnounce = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(attempt % urls.Count == 0 ? 30 : 2);
+                    if (!_trackers.Values.Any(t => t.State == TrackerState.Working))
+                        _lastTrackerError = e.Message;
+                // Tracker fora do ar: espera cada vez mais (30 s, 1 min, 2 min... até 30 min).
+                var wait = TimeSpan.FromSeconds(Math.Min(1800, 30 * Math.Pow(2, Math.Min(failures - 1, 6))));
+                nextAnnounce = DateTimeOffset.UtcNow + wait;
+                var next = nextAnnounce;
+                SetTracker(url, t => t with { State = TrackerState.Error, Message = e.Message, NextAnnounce = next });
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
         }
     }
@@ -386,19 +419,27 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
     {
         if (_tracker is null || _picker is null)
             return;
-        var url = _torrent.Trackers.SelectMany(t => t).FirstOrDefault(u => u.Scheme is "http" or "https");
-        if (url is null)
+        // Só os que responderam: avisa que saímos, todos ao mesmo tempo e sem passar de 5 s.
+        List<Uri> working;
+        var urls = AnnounceUrls();
+        lock (_gate)
+            working = [.. urls.Where(u => _trackers[u.ToString()].State == TrackerState.Working)];
+        if (working.Count == 0)
             return;
         var trackerEvent = _picker.IsComplete && !_completedAnnounced ? TrackerEvent.Completed : TrackerEvent.Stopped;
-        try
+        var request = CreateRequest(trackerEvent);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(working.Select(async url =>
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await _tracker.AnnounceAsync(url, CreateRequest(trackerEvent), timeout.Token).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is TrackerException or OperationCanceledException)
-        {
-            // Melhor esforço: o tracker esquece o peer sozinho.
-        }
+            try
+            {
+                await _tracker.AnnounceAsync(url, request, timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is TrackerException or OperationCanceledException)
+            {
+                // Melhor esforço: o tracker esquece o peer sozinho.
+            }
+        })).ConfigureAwait(false);
     }
 
     /// <summary>Abre conexões com candidatos e revê quem recebe dados.</summary>
