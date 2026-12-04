@@ -6,7 +6,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/trx.ico</ApplicationIcon>
     <AssemblyName>TRX</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>TRX Torrent</Product>
     <!-- Repositório do GitHub onde o app procura versões novas. A CI troca pelo repositório real. -->
     <TrxRepository Condition="'$(TrxRepository)' == ''">igoreusttaquio/TRX-torrent-client</TrxRepository>
