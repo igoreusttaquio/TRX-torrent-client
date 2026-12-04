@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -97,12 +98,17 @@ public partial class App : Application
 
         try
         {
-            await _manager.DisposeAsync();
-            await _listener!.DisposeAsync();
-            if (_dht is not null)
-                await _dht.DisposeAsync();
+            // Nunca prende o usuário: se algo não parar em 15 s, grava a lista e fecha assim mesmo.
+            var shutdown = ShutdownAsync();
+            if (await Task.WhenAny(shutdown, Task.Delay(TimeSpan.FromSeconds(15))) != shutdown)
+            {
+                System.Diagnostics.Trace.WriteLine("Fechar demorou mais de 15 s; saindo sem esperar.");
+                await _manager.SaveAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            }
+            else
+                await shutdown;
         }
-        catch (IOException)
+        catch (Exception error) when (error is IOException or TimeoutException)
         {
             // Não conseguir gravar a lista não deve impedir de fechar.
         }
@@ -113,6 +119,14 @@ public partial class App : Application
                 StartInstaller(_installer);
             window.Close();
         }
+    }
+
+    private async Task ShutdownAsync()
+    {
+        await _manager!.DisposeAsync();
+        await _listener!.DisposeAsync();
+        if (_dht is not null)
+            await _dht.DisposeAsync();
     }
 
     private static void StartInstaller(string installer)
