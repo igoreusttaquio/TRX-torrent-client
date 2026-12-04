@@ -6,30 +6,91 @@
         x:DataType="p:PlayerViewModel"
         Icon="/Assets/trx.ico"
         Title="{Binding Title, StringFormat='{}{0} · TRX Torrent'}"
-        Width="1100" Height="680" MinWidth="480" MinHeight="300"
+        Width="1100" Height="680" MinWidth="560" MinHeight="320"
+        RequestedThemeVariant="Dark"
         Background="Black">
 
-    <Grid RowDefinitions="*,Auto">
-        <!-- Vídeo -->
-        <Image Grid.Row="0" Name="Video" Stretch="Uniform" />
+    <Window.Styles>
+        <!-- Avisos que aparecem e somem devagar -->
+        <Style Selector="Border.fade">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.35" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.fade.shown">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
 
-        <!-- Avisos no centro -->
-        <Border Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Background="#CC0E1116" CornerRadius="10" Padding="20,12"
-                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding Message}" FontSize="15" />
-        </Border>
+        <!-- Barra de controles: some em tela cheia quando o mouse para -->
+        <Style Selector="Border#Controls">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Window.fullscreen Border#Controls">
+            <Setter Property="Background" Value="#D90B0E13" />
+            <Setter Property="Margin" Value="24,0,24,24" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="Window.idle Border#Controls">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
 
-        <!-- Quanto já tinha baixado ao começar -->
-        <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16"
-                Background="#CC0E1116" CornerRadius="8" Padding="12,6" Name="StartedBadge"
-                IsVisible="{Binding StartedWithText, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding StartedWithText}" FontSize="12.5" Foreground="{StaticResource TrxCurrentBrush}" />
-        </Border>
+        <Style Selector="Button.pill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TrxSoftBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="48" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.pill:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TrxHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TrxPaperBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Name="Layout" RowDefinitions="*,Auto">
+        <!-- Vídeo e avisos -->
+        <Panel Name="Stage" Grid.Row="0" Background="Black" ClipToBounds="True">
+            <Image Name="Video" Stretch="{Binding VideoStretch}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#CC0E1116" CornerRadius="10" Padding="20,12"
+                    IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding Message}" FontSize="15" />
+            </Border>
+
+            <!-- Quanto já tinha baixado ao começar: fica 6 s e some -->
+            <Border Classes="fade" Classes.shown="{Binding ShowStartedBadge}" Name="StartedBadge"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16"
+                    Background="#CC0E1116" CornerRadius="8" Padding="12,6">
+                <TextBlock Text="{Binding StartedWithText}" FontSize="12.5" Foreground="{StaticResource TrxCurrentBrush}" />
+            </Border>
+
+            <!-- Aviso rápido (velocidade, nitidez) -->
+            <Border Classes="fade" Classes.shown="{Binding Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16"
+                    Background="#CC0E1116" CornerRadius="8" Padding="12,6">
+                <TextBlock Text="{Binding Toast}" FontSize="13" FontWeight="SemiBold" />
+            </Border>
+        </Panel>
 
         <!-- Controles -->
-        <Border Grid.Row="1" Background="{DynamicResource TrxInkBrush}" Padding="16,8">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowDefinitions="Auto">
+        <Border Name="Controls" Grid.Row="1" Background="{DynamicResource TrxInkBrush}" Padding="14,8">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <Button Classes="icon" Command="{Binding JumpCommand}" CommandParameter="-10" Width="40" Height="40"
                             ToolTip.Tip="Voltar 10 s (←)" AutomationProperties.Name="Voltar 10 segundos">
@@ -53,13 +114,67 @@
                 <Slider Grid.Column="1" Name="Seek" Minimum="0" Maximum="1000" Value="{Binding Position}"
                         Margin="14,0" VerticalAlignment="Center" AutomationProperties.Name="Posição do vídeo" />
 
-                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" VerticalAlignment="Center" Margin="0,0,14,0" />
                 <TextBlock Grid.Column="3" Classes="muted" Text="{Binding DownloadedText}" VerticalAlignment="Center"
-                           Foreground="{StaticResource TrxCurrentBrush}" Margin="0,0,16,0" />
-                <c:LucideIcon Grid.Column="4" Data="{StaticResource IconVolume}" VerticalAlignment="Center"
-                              Foreground="{DynamicResource TrxSoftBrush}" Margin="0,0,8,0" />
-                <Slider Grid.Column="5" Width="90" Minimum="0" Maximum="100" Value="{Binding Volume}"
+                           Foreground="{StaticResource TrxCurrentBrush}" Margin="0,0,10,0" />
+
+                <!-- Velocidade -->
+                <Button Grid.Column="4" Classes="pill" Content="{Binding RateText}"
+                        ToolTip.Tip="Velocidade ([ e ])" AutomationProperties.Name="Velocidade">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Top">
+                            <MenuItem Header="0,5×" Command="{Binding SetRateCommand}" CommandParameter="0.5" />
+                            <MenuItem Header="0,75×" Command="{Binding SetRateCommand}" CommandParameter="0.75" />
+                            <MenuItem Header="Normal" Command="{Binding SetRateCommand}" CommandParameter="1" />
+                            <MenuItem Header="1,25×" Command="{Binding SetRateCommand}" CommandParameter="1.25" />
+                            <MenuItem Header="1,5×" Command="{Binding SetRateCommand}" CommandParameter="1.5" />
+                            <MenuItem Header="1,75×" Command="{Binding SetRateCommand}" CommandParameter="1.75" />
+                            <MenuItem Header="2×" Command="{Binding SetRateCommand}" CommandParameter="2" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <!-- Imagem -->
+                <Button Grid.Column="5" Classes="icon" ToolTip.Tip="Imagem" AutomationProperties.Name="Imagem">
+                    <c:LucideIcon Data="{StaticResource IconSliders}" Width="17" Height="17" />
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="panel">
+                            <StackPanel Width="280" Spacing="12">
+                                <TextBlock Classes="heading" FontSize="15" Text="Imagem" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Text="Realçar nitidez" />
+                                        <TextBlock Classes="muted" FontSize="11.5" TextWrapping="Wrap"
+                                                   Text="Ajuda em vídeos de baixa resolução." />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsSharpen}" OnContent="" OffContent="" MinWidth="0"
+                                                  AutomationProperties.Name="Realçar nitidez" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Text="Preencher a tela" />
+                                        <TextBlock Classes="muted" FontSize="11.5" TextWrapping="Wrap"
+                                                   Text="Corta as bordas pretas em vez de mostrar o quadro inteiro." />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsFill}" OnContent="" OffContent="" MinWidth="0"
+                                                  AutomationProperties.Name="Preencher a tela" />
+                                </Grid>
+                                <TextBlock Classes="muted" FontSize="11.5" TextWrapping="Wrap"
+                                           Text="Sempre ligados: escala de alta qualidade, decodificação pela placa de vídeo e desentrelaçamento automático." />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
+                <c:LucideIcon Grid.Column="6" Data="{StaticResource IconVolume}" VerticalAlignment="Center"
+                              Foreground="{DynamicResource TrxSoftBrush}" Margin="8,0,8,0" />
+                <Slider Grid.Column="7" Width="90" Minimum="0" Maximum="100" Value="{Binding Volume}"
                         VerticalAlignment="Center" ToolTip.Tip="Volume" AutomationProperties.Name="Volume" />
+
+                <Button Grid.Column="8" Classes="icon" Name="FullScreenButton" Margin="8,0,0,0"
+                        ToolTip.Tip="Tela cheia (F ou duplo clique)" AutomationProperties.Name="Tela cheia">
+                    <c:LucideIcon Data="{StaticResource IconMaximize}" Width="17" Height="17" />
+                </Button>
             </Grid>
         </Border>
     </Grid>

@@ -40,7 +40,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            ThemeService.LoadAndApply();
+            UiSettings.Load();
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("TRX/0.1");
             // Recebe conexões de outros peers (upload). O Windows pode pedir permissão no firewall.

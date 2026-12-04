@@ -105,7 +105,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string ConnectionsText { get; set; } = "";
     [ObservableProperty] public partial string DiskText { get; set; } = "";
     [ObservableProperty] public partial string DhtText { get; set; } = "";
-    [ObservableProperty] public partial ThemeMode Theme { get; set; } = ThemeService.Current;
+    [ObservableProperty] public partial ThemeMode Theme { get; set; } = UiSettings.Theme;
 
     public bool IsThemeSystem => Theme == ThemeMode.System;
     public bool IsThemeLight => Theme == ThemeMode.Light;
@@ -113,7 +113,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnThemeChanged(ThemeMode value)
     {
-        ThemeService.Set(value);
+        UiSettings.SetTheme(value);
         OnPropertyChanged(nameof(IsThemeSystem));
         OnPropertyChanged(nameof(IsThemeLight));
         OnPropertyChanged(nameof(IsThemeDark));
