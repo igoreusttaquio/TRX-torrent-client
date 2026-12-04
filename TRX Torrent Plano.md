@@ -119,6 +119,7 @@ Esta seção é para colar direto no agente que vai programar. Cada fase só ter
    - Aceite: um link magnet sem tracker baixa normalmente, a nota de saúde aparece em cada torrent e os critérios de aceite das fases da parte 2 passam.
    - Status: DHT, magnet, limite de banda por horário e nota de saúde prontos. O magnet do Ubuntu 24.04.5, sem tracker, achou 466 peers pelo DHT, baixou em 2 min 49 s e o SHA-256 bate. Falta: melhorias no player e os instaladores.
    - Fora do escopo por ora: a parte 2 (app Android) fica para depois, por decisão do dono do projeto.
+   - Cobrança (decidido em 4 dez 2026): o app de computador é e continua **grátis e de código aberto**, sem anúncios e sem telemetria. A parte 2 (TRX Remote, Android) será o **produto pago, por assinatura**, porque usa a VPS, que tem custo mensal. Detalhes no plano da parte 2.
    - Ordem: primeiro a fase 4 e os demais itens desta fase 5. A parte 2 só começa quando não houver mais nenhuma pendência no plano principal. Leia a parte 2 antes de começá-la.
 
 **Identidade visual**: logo B do [canvas de design](https://claude.ai/artifact/J2JDHro2GAcFe7VY3Y7Smn), cores e fontes da seção Identidade.

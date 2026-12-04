@@ -10,6 +10,16 @@ Este plano continua a [parte 1](https://claude.ai/artifact/DXV5dEkitmG9EzcTtthou
 
 Pelo app dá para ver downloads com progresso, velocidade e nota de saúde, além de adicionar links magnet ou arquivos .torrent, pausar, retomar e remover. O app também avisa quando um download termina.
 
+## Modelo de cobrança
+
+Decisão do dono do projeto (4 dez 2026): **o TRX Remote é o produto pago, por assinatura**. Ele depende da VPS, que tem custo mensal. O app de computador (Windows e Linux) continua **grátis e de código aberto**, sem anúncios e sem telemetria; a assinatura paga só o controle remoto.
+
+Antes de começar a parte 2, revisar este plano pensando na assinatura:
+- **Cobrança:** Google Play Billing (assinatura na Play Store) ou um meio de pagamento próprio (Stripe, Mercado Pago) com distribuição do APK. Isso também decide a pergunta da Play Store abaixo.
+- **Verificação da assinatura:** onde ela é conferida (no relay, a cada conexão, para não depender só do app), o que acontece quando ela vence (o pareamento para; o desktop continua funcionando normal) e período de teste grátis.
+- **Custos da VPS:** custo mensal atual, quantos usuários simultâneos ela aguenta, quanto tráfego cada usuário gera (só comandos e status, sem conteúdo de torrent) e o preço mínimo da assinatura para cobrir isso.
+- **Desktop sem amarras:** o código do relay e do módulo `Remote` no desktop pode continuar aberto; o que é pago é o serviço hospedado.
+
 ## Arquitetura
 
 &#91;embedded content: arquitetura · 3 peças, 2 conexões\]
@@ -85,5 +95,6 @@ Esta seção é para colar direto no agente que vai programar. Só comece a part
 
 - [ ] Domínio para a VPS, por exemplo `relay.seudominio.com`
 - [ ] Criptografia de ponta a ponta entre celular e desktop, para que nem a VPS leia os comandos: vale adicionar na fase 4?
-- [ ] Publicar na Play Store ou distribuir só o APK
+- [ ] Publicar na Play Store ou distribuir só o APK (depende do meio de cobrança da assinatura)
+- [ ] Preço da assinatura, período de teste e meio de pagamento
 - [ ] Um celular por computador ou vários aparelhos pareados
