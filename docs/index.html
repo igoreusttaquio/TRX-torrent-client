@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TRX Torrent: baixe e assista enquanto baixa</title>
+  <meta name="description" content="Cliente BitTorrent leve para Windows e Linux, com player embutido, links magnet, saúde de cada torrent e atualização assinada. Sem anúncios, sem telemetria, sem programas embutidos.">
+  <meta name="theme-color" content="#0E1116">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TRX Torrent">
+  <meta property="og:description" content="Baixe torrents e assista enquanto baixa. Sem anúncios, sem telemetria, sem programas embutidos.">
+  <meta property="og:image" content="assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/trx-icone-app.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/trx-icone-app-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/trx-icone-app-256.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Tema antes de desenhar a página, para não piscar.
+    // ?tema=claro ou ?tema=escuro força um tema (útil para links e prints).
+    document.documentElement.dataset.theme = new URLSearchParams(location.search).get('tema')
+      || localStorage.getItem('trx-tema')
+      || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro');
+  </script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="top">
+    <nav class="nav wrap" aria-label="Principal">
+      <a class="brand" href="#" aria-label="TRX Torrent, início">
+        <img src="assets/trx-simbolo.svg" width="28" height="28" alt="">
+        <span>TRX Torrent</span>
+      </a>
+      <ul class="links">
+        <li><a href="#recursos">Recursos</a></li>
+        <li><a href="#seguranca">Segurança</a></li>
+        <li><a href="#baixar">Baixar</a></li>
+        <li><a href="#perguntas">Perguntas</a></li>
+      </ul>
+      <div class="nav-end">
+        <button class="theme" type="button" aria-label="Trocar tema claro ou escuro" title="Trocar tema">
+          <svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9a9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <a class="btn ghost small" data-repo-link href="https://github.com/igoreusttaquio/trx-torrent">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4 M9 18c-4.51 2-5-2-7-2"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <p class="eyebrow"><span class="dot"></span> <span data-latest-label>Versão nova</span> · Windows e Linux</p>
+          <h1>Baixe torrents.<br><span class="c">Assista enquanto</span> <span class="s">baixa.</span></h1>
+          <p class="lead">
+            Um cliente BitTorrent leve, com player embutido, links magnet e um placar de saúde para cada torrent.
+            Feito do zero, sem anúncios, sem telemetria e sem nada escondido no instalador.
+          </p>
+          <div class="cta">
+            <a class="btn primary big" data-download="auto" href="#baixar">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3"/></svg>
+              <span data-download-label>Baixar o TRX</span>
+            </a>
+            <a class="btn ghost big" href="#baixar">Outros sistemas</a>
+          </div>
+          <p class="fine" data-download-fine>Grátis e de código aberto · Windows 10 e 11, Ubuntu, Debian e outras distribuições</p>
+        </div>
+
+        <figure class="shot hero-shot">
+          <div class="frame">
+            <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img class="only-dark" src="assets/app-escuro.png" width="1334" height="907"
+                 alt="Janela do TRX Torrent no tema escuro: um download concluído, a velocidade dos últimos minutos e a saúde do torrent.">
+            <img class="only-light" src="assets/app-claro.png" width="1334" height="907" loading="lazy"
+                 alt="Janela do TRX Torrent no tema claro.">
+          </div>
+        </figure>
+      </div>
+
+      <ul class="wrap stats" aria-label="Destaques">
+        <li><strong>0</strong><span>anúncios ou ofertas</span></li>
+        <li><strong>0</strong><span>dados enviados sobre você</span></li>
+        <li><strong>100%</strong><span>protocolo escrito do zero</span></li>
+        <li><strong>SHA-256</strong><span>assinado em toda versão</span></li>
+      </ul>
+    </section>
+
+    <!-- ============ RECURSOS ============ -->
+    <section id="recursos" class="section">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">Recursos</p>
+          <h2>Tudo o que um torrent precisa. Nada do que atrapalha.</h2>
+        </header>
+
+        <div class="features">
+          <article class="feature wide">
+            <div class="feature-text">
+              <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9z"/></svg></span>
+              <h3>Assista enquanto baixa</h3>
+              <p>O TRX pede primeiro os pedaços do começo do vídeo e o player abre assim que dá para tocar.
+                Avance para qualquer ponto e ele busca aquele trecho na hora.</p>
+              <ul class="checks">
+                <li>Tela cheia e velocidade de 0,5× a 2×</li>
+                <li>Decodificação pela placa de vídeo e escala de alta qualidade</li>
+                <li>Realçar nitidez e preencher a tela, se quiser</li>
+              </ul>
+            </div>
+            <div class="player-mock" aria-hidden="true">
+              <div class="pm-video">
+                <div class="pm-badge">Começou a tocar com 3% baixado</div>
+                <div class="pm-play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></div>
+              </div>
+              <div class="pm-bar">
+                <div class="pm-track"><div class="pm-have"></div><div class="pm-pos"></div></div>
+                <div class="pm-row"><span>12:48</span><span class="pm-chips"><b>1×</b><b>HQ</b><b>⛶</b></span><span>1:54:10</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature">
+            <span class="tile spark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>
+            <h3>Saúde de cada torrent</h3>
+            <p>Um placar diz, antes de você esperar à toa, se o torrent vai rápido, devagar ou corre risco de nunca terminar.</p>
+            <div class="health" aria-hidden="true">
+              <span class="h fast">Rápido</span><span class="h good">Bom</span><span class="h slow">Lento</span><span class="h risk">Em risco</span>
+            </div>
+          </article>
+
+          <article class="feature">
+            <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+            <h3>Links magnet, sem tracker</h3>
+            <p>Cole um link e pronto. A rede DHT acha quem tem o arquivo mesmo quando o link não traz nenhum tracker.</p>
+            <code class="magnet">magnet:?xt=urn:btih:…</code>
+          </article>
+
+          <article class="feature">
+            <span class="tile slate"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M12 6v6l4 2"/></svg></span>
+            <h3>Limite por horário</h3>
+            <p>Defina limites de download e upload e um modo lento que liga sozinho no horário de trabalho, ou com um clique.</p>
+            <div class="sched" aria-hidden="true">
+              <span class="on">S</span><span class="on">T</span><span class="on">Q</span><span class="on">Q</span><span class="on">S</span><span>S</span><span>D</span>
+              <em>08:00 – 18:00 · 512 KB/s</em>
+            </div>
+          </article>
+
+          <article class="feature">
+            <span class="tile spark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9a9 9 0 1 1-9-9Z"/></svg></span>
+            <h3>Claro ou escuro</h3>
+            <p>Segue o tema do sistema ou o que você escolher. Gráficos, mapa de pedaços e player acompanham.</p>
+          </article>
+
+          <article class="feature">
+            <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5"/></svg></span>
+            <h3>Atualiza sozinho</h3>
+            <p>O app avisa quando sai versão nova, mostra as novidades e, se você quiser, fecha, instala e abre de novo, sem perder os downloads.</p>
+          </article>
+
+          <article class="feature">
+            <span class="tile slate"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z"/></svg></span>
+            <h3>Detalhes de verdade</h3>
+            <p>Mapa de pedaços, cada peer e o programa que ele usa, trackers e a velocidade dos últimos minutos. Tudo numa olhada.</p>
+            <div class="pieces" aria-hidden="true"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SEGURANÇA ============ -->
+    <section id="seguranca" class="section alt">
+      <div class="wrap security">
+        <div>
+          <p class="eyebrow">Segurança e confiança</p>
+          <h2>Um cliente de torrent que não vira o problema.</h2>
+          <p class="lead small">
+            Clientes famosos já vieram com anúncios, programas de brinde e até mineradores de criptomoeda escondidos.
+            O TRX foi pensado para que isso não aconteça, e para você poder conferir.
+          </p>
+          <ul class="trust">
+            <li>
+              <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M9 12l2 2 4-4"/></svg></span>
+              <div><h3>Nada além do app</h3><p>Sem anúncios, sem telemetria, sem barra de ferramentas, sem "ofertas" no instalador. Nunca.</p></div>
+            </li>
+            <li>
+              <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18l6-6-6-6 M8 6l-6 6 6 6"/></svg></span>
+              <div><h3>Instaladores feitos em público</h3><p>Cada versão é montada pelo GitHub Actions a partir do código aberto, com o SHA-256 publicado.</p></div>
+            </li>
+            <li>
+              <span class="tile current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16.5 7.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0"/></svg></span>
+              <div><h3>Atualização assinada</h3><p>O app só instala uma versão nova se a assinatura bater com a chave do projeto e o arquivo bater com o hash.</p></div>
+            </li>
+            <li>
+              <span class="tile spark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"/></svg></span>
+              <div><h3>Avisa sobre arquivos perigosos</h3><p>Um "filme" que traz um <code>.exe</code>, nomes como <code>filme.mp4.exe</code> e atalhos escondidos ganham o selo <b>SUSPEITO</b>. O TRX nunca executa o que baixa, e no Windows marca os arquivos como vindos da internet.</p></div>
+            </li>
+          </ul>
+        </div>
+        <figure class="shot security-shots">
+          <div class="frame">
+            <img src="assets/seguranca-card.png" width="994" height="96" loading="lazy"
+                 alt="Cartão de um torrent com o selo SUSPEITO.">
+            <img src="assets/seguranca-arquivos.png" width="994" height="140" loading="lazy"
+                 alt="Lista de arquivos: o .mp4.exe aparece com o aviso 'Parece MP4, mas é .exe: um programa disfarçado'.">
+          </div>
+          <figcaption>Um torrent de golpe de teste: o programa disfarçado de vídeo é apontado arquivo por arquivo.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ BAIXAR ============ -->
+    <section id="baixar" class="section">
+      <div class="wrap">
+        <header class="section-head center">
+          <p class="eyebrow">Baixar</p>
+          <h2>Escolha o seu sistema</h2>
+          <p class="muted" data-release-line>Última versão no GitHub Releases.</p>
+        </header>
+
+        <div class="downloads">
+          <article class="dl" data-os="windows">
+            <div class="dl-head">
+              <svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3z M11.5 4.3L21 3v8.5h-9.5z M3 12.5h7.5v7L3 18.5z M11.5 12.5H21V21l-9.5-1.3z"/></svg>
+              <div><h3>Windows</h3><p>Windows 10 e 11 · 64 bits</p></div>
+              <span class="tag" hidden>Seu sistema</span>
+            </div>
+            <a class="btn primary" data-asset="TRX-Torrent-Setup-x64.exe"
+               href="https://github.com/igoreusttaquio/trx-torrent/releases/latest/download/TRX-Torrent-Setup-x64.exe">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3"/></svg>
+              Instalador (.exe)
+            </a>
+            <ul class="dl-notes">
+              <li>Instala só para você, sem pedir administrador</li>
+              <li>Abre arquivos <code>.torrent</code> e links <code>magnet:</code> (você escolhe)</li>
+              <li>Se atualiza sozinho</li>
+            </ul>
+          </article>
+
+          <article class="dl" data-os="linux">
+            <div class="dl-head">
+              <svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.2 0-3.5 1.9-3.5 4.3 0 1.3.3 2.2-.4 3.5C7 11.6 5 13.6 5 16.4c0 .9.2 1.6.5 2.2-.9.5-2 .8-2 1.7 0 1 1.6 1.2 3.4 1.5 1.3.2 2.3.7 3 .7.9 0 1.5-.6 2.1-.6s1.2.6 2.1.6c.7 0 1.7-.5 3-.7 1.8-.3 3.4-.5 3.4-1.5 0-.9-1.1-1.2-2-1.7.3-.6.5-1.3.5-2.2 0-2.8-2-4.8-3.1-6.6-.7-1.3-.4-2.2-.4-3.5C15.5 3.9 14.2 2 12 2z M10 7.5h.01 M14 7.5h.01 M10.5 10c.5.5 2.5.5 3 0"/></svg>
+              <div><h3>Linux</h3><p>Ubuntu, Debian, Mint e outras · 64 bits</p></div>
+              <span class="tag" hidden>Seu sistema</span>
+            </div>
+            <a class="btn primary" data-asset="trx-torrent_amd64.deb"
+               href="https://github.com/igoreusttaquio/trx-torrent/releases/latest/download/trx-torrent_amd64.deb">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3"/></svg>
+              Pacote .deb
+            </a>
+            <a class="btn ghost" data-asset="trx-torrent-linux-x64.tar.gz"
+               href="https://github.com/igoreusttaquio/trx-torrent/releases/latest/download/trx-torrent-linux-x64.tar.gz">
+              Arquivo .tar.gz
+            </a>
+            <div class="code">
+              <code>sudo apt install ./trx-torrent_amd64.deb</code>
+              <button type="button" class="copy" data-copy="sudo apt install ./trx-torrent_amd64.deb" aria-label="Copiar comando">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M4 16V4a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+            </div>
+            <ul class="dl-notes">
+              <li>O .deb instala a LibVLC do sistema para o player</li>
+              <li>Pelo .deb, se atualiza sozinho (pede sua senha)</li>
+            </ul>
+          </article>
+
+          <article class="dl soon" data-os="mac">
+            <div class="dl-head">
+              <svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z M10 2c1 .5 2 2 2 5"/></svg>
+              <div><h3>macOS</h3><p>Em breve</p></div>
+            </div>
+            <p class="muted small">O instalador para Mac está a caminho.</p>
+          </article>
+        </div>
+
+        <details class="verify">
+          <summary>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M9 12l2 2 4-4"/></svg>
+            Conferir o download (SHA-256)
+          </summary>
+          <p>Compare o resultado com o arquivo <a data-asset="SHA256SUMS.txt" href="https://github.com/igoreusttaquio/trx-torrent/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> da versão.</p>
+          <div class="verify-grid">
+            <div>
+              <h4>Windows (PowerShell)</h4>
+              <div class="code"><code>Get-FileHash .\TRX-Torrent-Setup-x64.exe</code></div>
+            </div>
+            <div>
+              <h4>Linux</h4>
+              <div class="code"><code>sha256sum -c SHA256SUMS.txt --ignore-missing</code></div>
+            </div>
+          </div>
+          <p class="muted small">A lista é assinada pela chave do projeto (<code>SHA256SUMS.txt.sig</code>, ECDSA P-256). É ela que o app confere antes de cada atualização.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ PERGUNTAS ============ -->
+    <section id="perguntas" class="section alt">
+      <div class="wrap narrow">
+        <header class="section-head center">
+          <p class="eyebrow">Perguntas</p>
+          <h2>Perguntas frequentes</h2>
+        </header>
+        <div class="faq">
+          <details>
+            <summary>É grátis mesmo?</summary>
+            <p>Sim. Sem versão paga, sem anúncio e sem "versão Pro". O código está no GitHub.</p>
+          </details>
+          <details>
+            <summary>O Windows mostrou um aviso do SmartScreen. É normal?</summary>
+            <p>Em projetos novos, sim: o SmartScreen avisa sobre instaladores que ainda pouca gente baixou. Confira o SHA-256 acima. Clique em "Mais informações" e depois em "Executar assim mesmo".</p>
+          </details>
+          <details>
+            <summary>Por que o firewall pergunta se o TRX pode receber conexões?</summary>
+            <p>Para outras pessoas conseguirem enviar pedaços para você, e você para elas. Sem isso o TRX ainda baixa, mas costuma ser mais lento.</p>
+          </details>
+          <details>
+            <summary>O TRX coleta algum dado?</summary>
+            <p>Não. O único contato com a internet além dos torrents é a consulta ao GitHub para saber se há versão nova, que não manda nada sobre você.</p>
+          </details>
+          <details>
+            <summary>Como desinstalo?</summary>
+            <p>No Windows, em Configurações › Aplicativos › TRX Torrent. No Linux, com <code>sudo apt remove trx-torrent</code>. Seus downloads ficam onde estão.</p>
+          </details>
+          <details>
+            <summary>Baixar torrent é legal?</summary>
+            <p>O BitTorrent é só um jeito de distribuir arquivos, usado por distribuições Linux, jogos e acervos abertos. O que pode ser ilegal é baixar ou compartilhar conteúdo protegido sem autorização. Use com responsabilidade.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-grid">
+      <a class="brand" href="#">
+        <img src="assets/trx-simbolo.svg" width="24" height="24" alt="">
+        <span>TRX Torrent</span>
+      </a>
+      <p class="muted small">Feito em C# e Avalonia. Player com LibVLC (VideoLAN, LGPL 2.1). Ícones do Lucide (ISC).</p>
+      <ul class="links small">
+        <li><a data-repo-link href="https://github.com/igoreusttaquio/trx-torrent">Código</a></li>
+        <li><a data-repo-link data-repo-path="/releases" href="https://github.com/igoreusttaquio/trx-torrent/releases">Versões</a></li>
+        <li><a data-repo-link data-repo-path="/issues" href="https://github.com/igoreusttaquio/trx-torrent/issues">Relatar problema</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="site.js" defer></script>
+</body>
+</html>
