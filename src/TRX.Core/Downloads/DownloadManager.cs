@@ -153,7 +153,7 @@ public sealed class DownloadManager : IAsyncDisposable
             }
 
             var download = Create(torrent, entry.DownloadDirectory, entry.AddedAt, have, entry.VerifiedBytes, entry.Completed,
-                entry.Uploaded, entry.Downloaded);
+                entry.Uploaded, entry.Downloaded, FileSelection.Except(torrent, entry.Skipped));
             if (!entry.Paused)
                 download.Start(); // concluídos voltam a semear
         }
@@ -265,7 +265,9 @@ public sealed class DownloadManager : IAsyncDisposable
         Directory.CreateDirectory(TorrentsDirectory);
         await File.WriteAllBytesAsync(TorrentPath(torrent.InfoHash), bytes, cancellationToken).ConfigureAwait(false);
 
-        var download = Create(torrent, downloadDirectory ?? DefaultDownloadDirectory, addedAt, null, 0, false);
+        // Arquivos suspeitos (programa disfarçado de vídeo, por exemplo) já vêm desmarcados.
+        var download = Create(torrent, downloadDirectory ?? DefaultDownloadDirectory, addedAt, null, 0, false,
+            selection: FileSelection.Default(torrent));
         if (start)
             download.Start();
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -295,6 +297,7 @@ public sealed class DownloadManager : IAsyncDisposable
         }
 
         File.Delete(TorrentPath(download.Torrent.InfoHash));
+        Storage.TorrentStorage.DeleteParts(download.DownloadDirectory, download.Torrent.InfoHash);
         if (deleteFiles)
         {
             var content = download.ContentPath;
@@ -332,6 +335,7 @@ public sealed class DownloadManager : IAsyncDisposable
                     Uploaded = d.TotalUploaded,
                     Downloaded = d.TotalDownloaded,
                     Have = have is null ? null : Convert.ToBase64String(have.ToBytes()),
+                    Skipped = d.Selection.IsAll ? null : [.. d.Selection.Skipped],
                 };
             }).ToList(),
             Magnets = PendingMagnets.Select(m => new SavedMagnet
@@ -359,11 +363,12 @@ public sealed class DownloadManager : IAsyncDisposable
     }
 
     private ManagedDownload Create(TorrentMetainfo torrent, string directory, DateTimeOffset addedAt,
-        Bitfield? have, long verifiedBytes, bool completed, long uploaded = 0, long downloaded = 0)
+        Bitfield? have, long verifiedBytes, bool completed, long uploaded = 0, long downloaded = 0,
+        FileSelection? selection = null)
     {
         var download = new ManagedDownload(
             torrent, directory, addedAt, _options, _httpClient, _listener, have, verifiedBytes, completed,
-            uploaded, downloaded, _dht);
+            uploaded, downloaded, _dht, selection);
         download.StateChanged += (_, _) => _ = SaveQuietlyAsync();
         lock (_gate)
             _downloads.Add(download);
@@ -425,5 +430,8 @@ public sealed class DownloadManager : IAsyncDisposable
 
         /// <summary>Bitfield em base64: retomar sem conferir o disco inteiro.</summary>
         public string? Have { get; set; }
+
+        /// <summary>Índices dos arquivos que o usuário deixou de fora (null = todos).</summary>
+        public List<int>? Skipped { get; set; }
     }
 }

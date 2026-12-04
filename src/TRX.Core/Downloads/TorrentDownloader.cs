@@ -42,11 +42,15 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
     private long _wastedBytes;
     private DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
     private readonly Dictionary<string, TrackerInfo> _trackers = [];
+    private FileSelection _selection;
+    private int _selectionVersion;
 
     public TorrentDownloader(TorrentMetainfo torrent, string downloadDirectory, DownloadOptions? options = null,
-        HttpClient? httpClient = null, PeerListener? listener = null, Dht.DhtNode? dht = null)
+        HttpClient? httpClient = null, PeerListener? listener = null, Dht.DhtNode? dht = null,
+        FileSelection? selection = null)
     {
         _torrent = torrent;
+        _selection = selection ?? FileSelection.All(torrent);
         _options = options ?? new DownloadOptions();
         _listener = listener;
         // Torrents privados (BEP 27) só usam o tracker.
@@ -54,6 +58,7 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         if (_dht is not null)
             _trackers[DhtName] = new TrackerInfo(DhtName, TrackerState.Waiting, null, null, null, 0, null);
         _storage = new TorrentStorage(torrent, downloadDirectory);
+        _storage.SetSelection(_selection);
         foreach (var url in torrent.Trackers.SelectMany(tier => tier).Distinct())
         {
             var supported = url.Scheme is "http" or "https";
@@ -68,6 +73,32 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
 
     public TorrentMetainfo Torrent => _torrent;
     public string DownloadDirectory => _storage.DownloadDirectory;
+
+    public FileSelection Selection { get { lock (_gate) return _selection; } }
+
+    /// <summary>
+    /// Troca os arquivos escolhidos sem parar. Devolve false se o download já tinha terminado e
+    /// agora falta coisa: aí quem chamou precisa parar e começar de novo.
+    /// </summary>
+    public bool SetSelection(FileSelection selection)
+    {
+        _storage.SetSelection(selection);
+        lock (_gate)
+        {
+            _selection = selection;
+            _selectionVersion++;
+            if (_picker is null)
+                return true;
+            var wasComplete = _completed.Task.IsCompleted;
+            _picker.Wanted = selection.Pieces;
+            if (_picker.IsComplete && !wasComplete)
+            {
+                _state = _options.SeedAfterCompletion ? DownloadState.Seeding : DownloadState.Completed;
+                _completed.TrySetResult();
+            }
+            return !wasComplete || _picker.IsComplete;
+        }
+    }
     private int AnnouncedPort => _listener?.Port is > 0 and var port ? port : _options.Port;
 
     /// <summary>Peers conhecidos por outro meio (testes, DHT no futuro).</summary>
@@ -92,18 +123,14 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
         lock (_gate)
         {
             var have = _picker?.Have;
-            long verified = 0;
-            if (have is not null)
-                for (var i = 0; i < have.Length; i++)
-                    if (have[i])
-                        verified += _torrent.GetPieceSize(i);
+            var verified = have is null ? 0 : _selection.VerifiedBytes(have);
 
             return new DownloadStatus(
                 _state,
                 have?.CountSet ?? 0,
                 _torrent.PieceCount,
                 verified,
-                _torrent.TotalLength,
+                _selection.WantedBytes,
                 Interlocked.Read(ref _bytesReceived),
                 _sessions.Count(s => s.IsReady),
                 _candidates.Count + _active.Count,
@@ -177,14 +204,16 @@ public sealed partial class TorrentDownloader : IAsyncDisposable
                 have = await _storage.CheckExistingAsync(checkProgress, token).ConfigureAwait(false);
             }
 
+            bool complete;
             lock (_gate)
             {
-                _picker = new PiecePicker(_torrent, have);
-                _state = have.AllSet ? DownloadState.Completed : DownloadState.Downloading;
-                _completedAnnounced = have.AllSet; // já estava completo: o tracker não precisa do evento
+                _picker = new PiecePicker(_torrent, have) { Wanted = _selection.Pieces };
+                complete = _picker.IsComplete;
+                _state = complete ? DownloadState.Completed : DownloadState.Downloading;
+                _completedAnnounced = complete; // já estava completo: o tracker não precisa do evento
             }
             ApplyStreamingPosition();
-            if (have.AllSet)
+            if (complete)
             {
                 _completed.TrySetResult();
                 if (!_options.SeedAfterCompletion)

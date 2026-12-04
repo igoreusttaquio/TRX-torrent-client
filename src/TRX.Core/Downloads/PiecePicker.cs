@@ -31,6 +31,7 @@ public sealed class PiecePicker
     private readonly Dictionary<int, PieceProgress> _active = [];
     private int _priorityStart = -1;
     private int _priorityCount;
+    private Bitfield? _wanted;
 
     /// <summary>Quantos pedaços do começo da janela podem ser pedidos em dobro a outro peer.</summary>
     public const int UrgentPieces = 2;
@@ -45,6 +46,29 @@ public sealed class PiecePicker
     }
 
     public Bitfield Have => _have;
+
+    /// <summary>
+    /// Os pedaços que importam (arquivos escolhidos), ou null para todos. Os outros não são
+    /// pedidos, a não ser na janela de streaming, e não contam para terminar.
+    /// </summary>
+    public Bitfield? Wanted
+    {
+        get => _wanted;
+        set
+        {
+            if (value is not null && value.Length != _have.Length)
+                throw new ArgumentException("O bitfield não tem o número de pedaços do torrent.", nameof(value));
+            _wanted = value is null || value.AllSet ? null : value.Clone();
+            // Pedaços começados que deixaram de importar: larga para não ocupar a fila.
+            if (_wanted is not null)
+                foreach (var piece in _active.Keys.Where(p => !_wanted[p] && !InWindow(p)).ToList())
+                    _active.Remove(piece);
+        }
+    }
+
+    private bool IsWanted(int piece) => _wanted is null || _wanted[piece];
+
+    private bool InWindow(int piece) => _priorityStart >= 0 && piece >= _priorityStart && piece < _priorityStart + _priorityCount;
 
     /// <summary>Cópia de quantos peers conectados têm cada pedaço.</summary>
     public int[] GetAvailability() => (int[])_availability.Clone();
@@ -70,7 +94,19 @@ public sealed class PiecePicker
 
     /// <summary>Primeiro pedaço da janela de streaming (onde o player lê), ou -1.</summary>
     public int PriorityStart => _priorityStart;
-    public bool IsComplete => _have.AllSet;
+    /// <summary>Todos os pedaços que importam já chegaram.</summary>
+    public bool IsComplete
+    {
+        get
+        {
+            if (_wanted is null)
+                return _have.AllSet;
+            for (var i = 0; i < _have.Length; i++)
+                if (_wanted[i] && !_have[i])
+                    return false;
+            return true;
+        }
+    }
     public int ActivePieces => _active.Count;
 
     public void AddPeer(Bitfield peer)
@@ -105,7 +141,7 @@ public sealed class PiecePicker
     public bool IsInteresting(Bitfield peer)
     {
         for (var i = 0; i < peer.Length; i++)
-            if (peer[i] && !_have[i])
+            if (peer[i] && !_have[i] && (IsWanted(i) || InWindow(i)))
                 return true;
         return false;
     }
@@ -134,7 +170,7 @@ public sealed class PiecePicker
         var best = -1;
         for (var i = 0; i < _have.Length; i++)
         {
-            if (_have[i] || !peer[i] || _active.ContainsKey(i))
+            if (_have[i] || !peer[i] || _active.ContainsKey(i) || !IsWanted(i))
                 continue;
             if (best < 0 || _availability[i] < _availability[best])
                 best = i;
@@ -229,8 +265,12 @@ public sealed class PiecePicker
 
     private bool AllMissingAreActive()
     {
-        var missing = _have.Length - _have.CountSet;
-        return missing == _active.Count;
+        if (_wanted is null)
+            return _have.Length - _have.CountSet == _active.Count;
+        for (var i = 0; i < _have.Length; i++)
+            if (_wanted[i] && !_have[i] && !_active.ContainsKey(i))
+                return false;
+        return true;
     }
 
     private sealed class PieceProgress

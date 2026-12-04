@@ -417,8 +417,16 @@ public sealed partial class TorrentDownloader
                 .ConfigureAwait(false);
         }
 
+        private int _seenSelection;
+
         private async Task FillRequestsAsync(PeerConnection connection)
         {
+            // A escolha de arquivos mudou: este peer pode ter ficado (des)interessante.
+            if (_seenSelection != Volatile.Read(ref owner._selectionVersion) && _peerHasRegistered)
+            {
+                _seenSelection = Volatile.Read(ref owner._selectionVersion);
+                await UpdateInterestAsync(connection).ConfigureAwait(false);
+            }
             if (_choked || !_interested)
             {
                 if (_interested && _pending.Count == 0)

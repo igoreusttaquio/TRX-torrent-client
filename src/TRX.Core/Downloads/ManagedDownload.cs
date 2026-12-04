@@ -26,12 +26,15 @@ public sealed class ManagedDownload
     private (long Offset, long? Limit)? _streamingPosition;
     private long _uploadedBefore;
     private long _downloadedBefore;
+    private FileSelection _selection;
 
     internal ManagedDownload(TorrentMetainfo torrent, string downloadDirectory, DateTimeOffset addedAt,
         DownloadOptions options, HttpClient? httpClient, PeerListener? listener, Bitfield? have,
-        long knownVerifiedBytes, bool completed, long uploaded = 0, long downloaded = 0, Dht.DhtNode? dht = null)
+        long knownVerifiedBytes, bool completed, long uploaded = 0, long downloaded = 0, Dht.DhtNode? dht = null,
+        FileSelection? selection = null)
     {
         _dht = dht;
+        _selection = selection ?? FileSelection.All(torrent);
         _uploadedBefore = uploaded;
         _downloadedBefore = downloaded;
         Torrent = torrent;
@@ -41,17 +44,77 @@ public sealed class ManagedDownload
         _httpClient = httpClient;
         _listener = listener;
         _have = have;
-        _completed = completed || have?.AllSet == true;
-        if (_completed && _have is null)
+        _completed = have is not null ? _selection.IsComplete(have) : completed;
+        if (_completed && _have is null && _selection.IsAll)
         {
             _have = new Bitfield(torrent.PieceCount);
             _have.SetAll();
         }
 
-        var verified = _have is not null ? VerifiedBytes(_have) : knownVerifiedBytes;
+        var verified = _have is not null ? _selection.VerifiedBytes(_have) : knownVerifiedBytes;
         _lastStatus = new DownloadStatus(
             _completed ? DownloadState.Completed : DownloadState.Paused,
-            _have?.CountSet ?? 0, torrent.PieceCount, verified, torrent.TotalLength, 0, 0, 0, null);
+            _have?.CountSet ?? 0, torrent.PieceCount, verified, _selection.WantedBytes, 0, 0, 0, null);
+    }
+
+    /// <summary>Os arquivos escolhidos para baixar.</summary>
+    public FileSelection Selection { get { lock (_gate) return _selection; } }
+
+    /// <summary>A escolha de arquivos mudou (para salvar e atualizar a tela).</summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>Marca ou desmarca um arquivo para baixar.</summary>
+    public Task SetFileWantedAsync(int fileIndex, bool wanted) => SetSelectionAsync(Selection.With(fileIndex, wanted));
+
+    /// <summary>
+    /// Troca os arquivos escolhidos. Rodando, vale na hora; se o download já tinha terminado
+    /// e agora falta algo, ele recomeça sozinho.
+    /// </summary>
+    public async Task SetSelectionAsync(FileSelection selection)
+    {
+        if (selection.Torrent.InfoHash != Torrent.InfoHash)
+            throw new ArgumentException("A seleção é de outro torrent.", nameof(selection));
+        TorrentDownloader? downloader;
+        lock (_gate)
+        {
+            if (ReferenceEquals(_selection, selection))
+                return;
+            _selection = selection;
+            downloader = _cts is not null ? _downloader : null;
+            if (downloader is null)
+            {
+                _completed = _have is not null && selection.IsComplete(_have);
+                _lastStatus = _lastStatus with
+                {
+                    TotalBytes = selection.WantedBytes,
+                    BytesVerified = _have is not null ? selection.VerifiedBytes(_have) : _lastStatus.BytesVerified,
+                    State = _completed ? DownloadState.Completed
+                        : _lastStatus.State == DownloadState.Completed ? DownloadState.Paused : _lastStatus.State,
+                };
+            }
+        }
+
+        if (downloader is not null && !downloader.SetSelection(selection))
+        {
+            // Já semeava e agora falta arquivo: recomeça para voltar a baixar.
+            await PauseAsync().ConfigureAwait(false);
+            Start();
+        }
+        else if (downloader is null)
+        {
+            // Parado: grava já o que tiver ficado guardado à parte.
+            try
+            {
+                using var storage = new Storage.TorrentStorage(Torrent, DownloadDirectory);
+                storage.SetSelection(selection);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Error = e.Message;
+            }
+        }
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public TorrentMetainfo Torrent { get; }
@@ -173,7 +236,7 @@ public sealed class ManagedDownload
                 return;
             Error = null;
             _cts = new CancellationTokenSource();
-            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener, _dht);
+            _downloader = new TorrentDownloader(Torrent, DownloadDirectory, _options, _httpClient, _listener, _dht, _selection);
             _downloader.AddPeers(_extraPeers);
             if (_streamingPosition is { } position)
                 _downloader.SetStreamingPosition(position.Offset, position.Limit);
@@ -215,6 +278,9 @@ public sealed class ManagedDownload
     {
         ArgumentOutOfRangeException.ThrowIfNegative(fileIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fileIndex, Torrent.Files.Count);
+        // Tocar um arquivo deixado de fora passa a baixá-lo.
+        if (!Selection.IsWanted(fileIndex))
+            SetSelectionAsync(Selection.With(fileIndex, true)).GetAwaiter().GetResult();
         var stream = new TorrentFileStream(this, Torrent.Files[fileIndex]);
         Start();
         return stream;
@@ -297,7 +363,7 @@ public sealed class ManagedDownload
                 _uploadedBefore += status.BytesSent;
                 _downloadedBefore += status.BytesReceived;
                 _have = downloader.GetHave() ?? _have;
-                _completed = _have?.AllSet == true;
+                _completed = _have is not null && _selection.IsComplete(_have);
                 _lastStatus = status with
                 {
                     State = _completed ? DownloadState.Completed
@@ -312,14 +378,5 @@ public sealed class ManagedDownload
             await downloader.DisposeAsync().ConfigureAwait(false);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
-    }
-
-    private long VerifiedBytes(Bitfield have)
-    {
-        long total = 0;
-        for (var i = 0; i < have.Length; i++)
-            if (have[i])
-                total += Torrent.GetPieceSize(i);
-        return total;
     }
 }

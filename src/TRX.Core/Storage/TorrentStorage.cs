@@ -8,6 +8,9 @@ namespace TRX.Core.Storage;
 /// <summary>
 /// Grava e lê pedaços no disco. Um pedaço pode atravessar vários arquivos: cada
 /// arquivo ocupa o intervalo [Offset, Offset + Length) do fluxo contínuo do torrent.
+/// Arquivos não escolhidos nunca são criados: se um pedaço escolhido também cai num deles,
+/// o pedaço inteiro vai para <c>.trx-partes</c> (escondida), de onde é lido para enviar a
+/// outros peers e de onde sai para o arquivo de verdade se ele for escolhido depois.
 /// </summary>
 public sealed class TorrentStorage : IDisposable
 {
@@ -17,6 +20,7 @@ public sealed class TorrentStorage : IDisposable
     private readonly bool[] _writable;
     private readonly bool[] _marked;
     private readonly object _handleLock = new();
+    private volatile bool[] _skipped;
 
     public TorrentStorage(TorrentMetainfo torrent, string downloadDirectory)
     {
@@ -26,9 +30,106 @@ public sealed class TorrentStorage : IDisposable
         _handles = new SafeFileHandle?[_paths.Length];
         _writable = new bool[_paths.Length];
         _marked = new bool[_paths.Length];
+        _skipped = new bool[_paths.Length];
+        PartsDirectory = PartsDirectoryFor(DownloadDirectory, torrent.InfoHash);
     }
 
     public string DownloadDirectory { get; }
+
+    /// <summary>Onde ficam os pedaços que tocam arquivos não escolhidos.</summary>
+    public string PartsDirectory { get; }
+
+    public static string PartsDirectoryFor(string downloadDirectory, InfoHash hash)
+        => Path.Combine(Path.GetFullPath(downloadDirectory), PartsFolder, hash.ToHex());
+
+    public const string PartsFolder = ".trx-partes";
+
+    private string PartPath(int piece) => Path.Combine(PartsDirectory, piece + ".part");
+
+    /// <summary>
+    /// Troca os arquivos escolhidos. Os pedaços guardados à parte que tocam um arquivo
+    /// que voltou a ser escolhido são gravados nele; os que não tocam mais nenhum
+    /// arquivo deixado de fora saem de <see cref="PartsDirectory"/>.
+    /// </summary>
+    public void SetSelection(Downloads.FileSelection selection)
+    {
+        var skipped = new bool[_paths.Length];
+        for (var i = 0; i < skipped.Length; i++)
+            skipped[i] = !selection.IsWanted(i);
+        _skipped = skipped;
+        if (!Directory.Exists(PartsDirectory))
+            return;
+
+        foreach (var part in Directory.EnumerateFiles(PartsDirectory, "*.part"))
+        {
+            if (!int.TryParse(Path.GetFileNameWithoutExtension(part), out var piece) || piece < 0 || piece >= _torrent.PieceCount)
+                continue;
+            var data = File.ReadAllBytes(part);
+            if (data.Length != _torrent.GetPieceSize(piece))
+            {
+                File.Delete(part);
+                continue;
+            }
+            var touchesSkipped = false;
+            foreach (var (file, fileOffset, dataOffset, length) in Spans(piece))
+            {
+                if (skipped[file])
+                    touchesSkipped = true;
+                else
+                    RandomAccess.Write(GetHandle(file, write: true), data.AsSpan(dataOffset, length), fileOffset);
+            }
+            if (!touchesSkipped)
+                File.Delete(part);
+        }
+        DeletePartsIfEmpty();
+    }
+
+    /// <summary>Apaga os pedaços guardados à parte (ao tirar o download da lista).</summary>
+    public static void DeleteParts(string downloadDirectory, InfoHash hash)
+    {
+        var dir = PartsDirectoryFor(downloadDirectory, hash);
+        try
+        {
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, recursive: true);
+            var root = Path.GetDirectoryName(dir)!;
+            if (Directory.Exists(root) && !Directory.EnumerateFileSystemEntries(root).Any())
+                Directory.Delete(root);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private void DeletePartsIfEmpty()
+    {
+        if (Directory.Exists(PartsDirectory) && !Directory.EnumerateFileSystemEntries(PartsDirectory).Any())
+            DeleteParts(DownloadDirectory, _torrent.InfoHash);
+    }
+
+    private bool TouchesSkipped(int piece)
+    {
+        var skipped = _skipped;
+        foreach (var (file, _, _, _) in Spans(piece))
+            if (skipped[file])
+                return true;
+        return false;
+    }
+
+    private async Task WritePartAsync(int piece, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(PartsDirectory))
+        {
+            Directory.CreateDirectory(PartsDirectory);
+            var root = new DirectoryInfo(Path.GetDirectoryName(PartsDirectory)!);
+            if (OperatingSystem.IsWindows())
+                root.Attributes |= FileAttributes.Hidden;
+        }
+        var path = PartPath(piece);
+        var temp = path + ".tmp";
+        await File.WriteAllBytesAsync(temp, data.ToArray(), cancellationToken).ConfigureAwait(false);
+        File.Move(temp, path, overwrite: true);
+    }
 
     /// <summary>Caminho absoluto de cada arquivo do torrent, na mesma ordem de <c>Files</c>.</summary>
     public IReadOnlyList<string> FilePaths => _paths;
@@ -38,6 +139,8 @@ public sealed class TorrentStorage : IDisposable
     {
         for (var i = 0; i < _paths.Length; i++)
         {
+            if (_skipped[i])
+                continue;
             Directory.CreateDirectory(Path.GetDirectoryName(_paths[i])!);
             if (_torrent.Files[i].Length == 0)
                 File.Create(_paths[i]).Dispose();
@@ -49,17 +152,33 @@ public sealed class TorrentStorage : IDisposable
         if (data.Length != _torrent.GetPieceSize(pieceIndex))
             throw new ArgumentException("O tamanho dos dados não bate com o do pedaço.", nameof(data));
 
+        var skipped = _skipped;
+        var toPart = false;
         foreach (var (file, fileOffset, dataOffset, length) in Spans(pieceIndex))
         {
+            if (skipped[file])
+            {
+                toPart = true;
+                continue;
+            }
             var handle = GetHandle(file, write: true);
             await RandomAccess.WriteAsync(handle, data.Slice(dataOffset, length), fileOffset, cancellationToken)
                 .ConfigureAwait(false);
         }
+        if (toPart)
+            await WritePartAsync(pieceIndex, data, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lê o pedaço inteiro. Devolve null se algum arquivo dele ainda não existir ou for curto.</summary>
     public async Task<byte[]?> ReadPieceAsync(int pieceIndex, CancellationToken cancellationToken)
     {
+        var part = PartPath(pieceIndex);
+        if (File.Exists(part))
+        {
+            var stored = await File.ReadAllBytesAsync(part, cancellationToken).ConfigureAwait(false);
+            if (stored.Length == _torrent.GetPieceSize(pieceIndex))
+                return stored;
+        }
         var buffer = new byte[_torrent.GetPieceSize(pieceIndex)];
         foreach (var (file, fileOffset, dataOffset, length) in Spans(pieceIndex))
         {
@@ -80,6 +199,15 @@ public sealed class TorrentStorage : IDisposable
         var pieceSize = _torrent.GetPieceSize(pieceIndex);
         if (begin < 0 || begin + (long)buffer.Length > pieceSize)
             throw new ArgumentOutOfRangeException(nameof(begin), "O trecho passa do fim do pedaço.");
+
+        if (TouchesSkipped(pieceIndex) && File.Exists(PartPath(pieceIndex)))
+        {
+            await using var stream = new FileStream(PartPath(pieceIndex), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+                4096, FileOptions.Asynchronous);
+            stream.Position = begin;
+            await stream.ReadExactlyAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return;
+        }
 
         var blockStart = begin;
         var blockEnd = begin + buffer.Length;
@@ -118,6 +246,8 @@ public sealed class TorrentStorage : IDisposable
         for (var piece = 0; piece < have.Length; piece++)
         {
             if (!have[piece])
+                continue;
+            if (File.Exists(PartPath(piece)))
                 continue;
             foreach (var (file, fileOffset, _, length) in Spans(piece))
             {
